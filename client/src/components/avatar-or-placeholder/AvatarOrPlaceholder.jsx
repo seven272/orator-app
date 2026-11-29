@@ -1,69 +1,57 @@
-import React from 'react'
-import { FaUser } from "react-icons/fa";
+import { useState, useEffect } from 'react'
+import { FaUser } from 'react-icons/fa'
 import styles from './AvatarOrPlaceholder.module.css'
+import { isValidAvatar } from '../../utils/checkValidAvatar'
 
-// Переменная переведена в camelCase
-const getAvatarColor = (str) => {
-  if (!str) return 'var(--color-text-secondary)'
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const colors = [
-    'var(--color-primary)',
-    'var(--color-pink)',
-    'var(--color-yellow)',
-    'var(--color-green)',
-    '#9c27b0', 
-    '#ff5722'  
-  ]
-  const index = Math.abs(hash) % colors.length
-  return colors[index]
-}
+const AvatarOrPlaceholder = ({
+  user,
+  sizeClass = 'size_m',
+  onClick,
+}) => {
+  const [brokenAvatar, setBrokenAvatar] = useState(false)
 
-// Проп изменен на sizeClass (camelCase)
-const AvatarOrPlaceholder = ({ user, sizeClass = 'size_m', onClick }) => {
-  // 1. ЕСЛИ ПОЛЬЗОВАТЕЛЬ НЕ АВТОРИЗОВАН
+  // сброс при смене аватара у того же пользователя
+  useEffect(() => {
+    setBrokenAvatar(false)
+  }, [user?.avatar])
+
+  // 1. Неавторизованный
   if (!user) {
     return (
-      <div 
-        className={`${styles.avatar_base} ${styles[sizeClass]} ${styles.unauth_bg}`} 
+      <div
+        className={`${styles.avatar_base} ${styles[sizeClass]} ${styles.unauth_bg}`}
         onClick={onClick}
       >
-        <FaUser className={styles.svg_icon}/>
+        <FaUser className={styles.svg_icon} />
       </div>
     )
   }
 
   const { avatar, displayName } = user
-  
-  // Переменная изменена на isCustomAvatar (camelCase). Проверяем чистую пустую строку в БД
-  const isCustomAvatar = Boolean(avatar && avatar.trim() !== '')
+  const isValid = isValidAvatar(avatar)
+  const fallbackBase = `${styles.avatar_base} ${styles[sizeClass]}`
 
-  // 2. ЕСЛИ ЕСТЬ РЕАЛЬНЫЙ АВАТАР
-  if (isCustomAvatar) {
+  // 2. Реальный аватар
+  if (isValid && !brokenAvatar) {
     return (
-      <img 
-        src={avatar} 
-        alt={displayName || 'User'} 
-        className={`${styles.avatar_base} ${styles[sizeClass]} ${styles.img_style}`}
+      <img
+        src={avatar}
+        alt={displayName || 'Пользователь'}
+        className={`${fallbackBase} ${styles.img_style}`}
         onClick={onClick}
+        loading="lazy"
+        onError={() => setBrokenAvatar(true)}
       />
     )
   }
 
-  // 3. ЕСЛИ АВТОРИЗОВАН, НО НУЖНА БУКВЕННАЯ ЗАГЛУШКА
-  const nameToSplit = displayName || 'Orator'
-  const initials = nameToSplit.substring(0, 2).toUpperCase()
-  const bgColor = getAvatarColor(nameToSplit) // Вызов функции в camelCase
+  // 3. Буквенная заглушка (единая точка выхода для всех фоллбеков)
+  const name = displayName || 'Orator'
+  const initials = name.trim().substring(0, 2).toUpperCase()
 
-  return ( 
-    <div 
-      className={`${styles.avatar_base} ${styles[sizeClass]} ${styles.placeholder_bg}`}
-      style={{ backgroundColor: bgColor }}
-      onClick={onClick}
-    >
-      <span className={styles.initials_text}>{initials}</span>
+  return (
+    <div className={fallbackBase} onClick={onClick}>
+      <span className={styles.initials_text}>{initials || 'А'}</span>
     </div>
   )
 }

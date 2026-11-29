@@ -176,7 +176,7 @@ const CourseCheckoutModal = ({
                   size={16}
                   className={styles.checkout_lock_icon}
                 />
-                Оплата в приложении недоступна
+                Оплата недоступна
               </button>
             )}
           </div>

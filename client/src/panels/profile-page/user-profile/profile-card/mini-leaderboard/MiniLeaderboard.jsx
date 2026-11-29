@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react'
+import { useEffect, useState} from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { fetchLeaderboard } from '../../../../../redux/slices/leaderboardSlice'
 import { FaCrown, FaChevronRight } from 'react-icons/fa'
+
+import { fetchLeaderboard } from '../../../../../redux/slices/leaderboardSlice'
+import { isValidAvatar } from '../../../../../utils/checkValidAvatar'
 import styles from './MiniLeaderboard.module.css'
 
 const MiniLeaderboard = () => {
@@ -13,9 +15,9 @@ const MiniLeaderboard = () => {
   const { globalList, globalCurrentUser, status } = useSelector(
     (state) => state.leaderboard,
   )
-
   // Подтягиваем данные из профиля как запасной вариант (fallback)
   const profileUser = useSelector((state) => state.profile.user)
+  const [brokenAvatar, setBrokenAvatar] = useState(false)
 
   useEffect(() => {
     if (!globalList || globalList.length === 0) {
@@ -39,8 +41,9 @@ const MiniLeaderboard = () => {
     profileUser?.displayName ||
     globalCurrentUser?.displayName ||
     'Аноним'
-  const avatar = profileUser?.avatar || globalCurrentUser?.avatar
-  const hasValidAvatar = avatar && avatar.includes('http')
+  const avatar =
+    typeof profileUser.avatar === 'string' ? profileUser.avatar : ''
+  const isValid = isValidAvatar(avatar)
 
   const medals = { 1: '🥇', 2: '🥈', 3: '🥉' }
   const displayRank =
@@ -74,11 +77,13 @@ const MiniLeaderboard = () => {
           >
             <span className={styles.user_rank}>{displayRank}</span>
 
-            {hasValidAvatar ? (
+            {isValid && !brokenAvatar ? (
               <img
                 src={avatar}
                 alt={displayName}
                 className={styles.avatar}
+                loading="lazy"
+                onError={() => setBrokenAvatar(true)}
               />
             ) : (
               <div className={styles.avatar_fallback}>

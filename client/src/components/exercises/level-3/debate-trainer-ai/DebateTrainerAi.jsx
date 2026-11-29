@@ -28,7 +28,7 @@ import TheoryContent from '../../../theory-content/TheoryContent'
 import Modal from '../../../../UI/modal/Modal'
 
 const TOTAL_ROUNDS = 3
-const TIME_ROUND = 15
+const TIME_ROUND = 20
 
 const DebateTrainerAi = ({ alias, isDaily }) => {
   const { startListening, stopListening, resetTranscript } =

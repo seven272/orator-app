@@ -50,9 +50,16 @@
 
 .initials_text {
   font: var(--font-ml);
-  font-weight: bold;
-  letter-spacing: 0.5px;
+  color: var(--color-primary);
+  font-weight: 800;
+  font-size: 1.1rem;
 }
 
-.size_s .initials_text { font: var(--font-xs); font-weight: bold; }
-.size_l .initials_text { font: var(--font-l); font-weight: bold; }
+.size_s .initials_text {
+  font: var(--font-xs);
+  font-weight: bold;
+}
+.size_l .initials_text {
+  font: var(--font-l);
+  font-weight: bold;
+}

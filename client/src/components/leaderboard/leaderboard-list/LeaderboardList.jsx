@@ -1,5 +1,6 @@
-import React from 'react'
+import { useState } from 'react'
 import styles from './LeaderboardList.module.css'
+import { isValidAvatar } from '../../../utils/checkValidAvatar'
 
 const LeaderboardList = ({ user, isCurrent, activeTab }) => {
   const isTopThree = user.rank <= 3
@@ -7,11 +8,9 @@ const LeaderboardList = ({ user, isCurrent, activeTab }) => {
   const medals = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
   // Валидация аватара: отсекаем пустые строки, заглушки 'dicebear.com' и строки без расширения файла
-  const hasValidAvatar =
-    user.avatar &&
-    (user.avatar.startsWith('http://') ||
-      user.avatar.startsWith('https://') ||
-      user.avatar.startsWith('/uploads/'))
+  const [brokenAvatar, setBrokenAvatar] = useState(false)
+  const avatar = typeof user.avatar === 'string' ? user.avatar : ''
+  const isValid = isValidAvatar(avatar)
 
   return (
     <div
@@ -30,18 +29,19 @@ const LeaderboardList = ({ user, isCurrent, activeTab }) => {
       </div>
 
       {/* Аватар или текстовый фоллбек */}
-      {hasValidAvatar ? (
+      {isValid && !brokenAvatar ? (
         <img
-          src={user.avatar}
-          alt={user.displayName}
+          src={avatar}
+          alt={user.displayName || 'Аватар'}
           className={styles.avatar}
+          loading="lazy"
+          onError={() => setBrokenAvatar(true)}
         />
       ) : (
         <div className={styles.avatarFallback}>
-          {user.displayName?.charAt(0).toUpperCase() || 'A'}
+          {user.displayName?.trim().charAt(0).toUpperCase() || 'A'}
         </div>
       )}
-
       {/* Имя, статус PRO и текстовый ранг оратора */}
       <div className={styles.nameContainer}>
         <div className={styles.nameRow}>
