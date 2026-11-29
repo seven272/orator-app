@@ -5,7 +5,11 @@ const isValidAvatar = (avatar) => {
   if (!clean) return false
 
   // Разрешаем: http/https URL или относительные пути /uploads/...
-  return /^https?:\/\//.test(clean) || clean.startsWith('/uploads/')
+  return (
+    /^https?:\/\//.test(clean) ||
+    clean.startsWith('/uploads/') ||
+    clean.startsWith('/api/static/')
+  )
 }
 
 export { isValidAvatar }
