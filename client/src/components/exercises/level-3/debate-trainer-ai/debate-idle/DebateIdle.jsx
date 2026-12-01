@@ -1,70 +1,64 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
-
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import styles from './DebateIdle.module.css'
 
 const DebateIdle = ({
   onRefreshTopic,
-  onShowTheory,
   topicData,
   userPosition,
   onPositionSelect,
   onStartDebate,
 }) => {
- 
   return (
     <div className={styles.screen_idle}>
-      {/* <span className={styles.screen_idle_title}>Настройка</span> */}
-      <button
-        className={styles.btn_theory}
-        onClick={onShowTheory}
-      >
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Ознакомиться с теорией
-      </button>
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
+          onClick={onRefreshTopic}
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
 
-      <div className={styles.idle_box}>
-        <span className={styles.idle_subtitle}>
-          Тема{' '}
-          <GrUpdate
-            size={15}
-            className={styles.change_topic_icon}
-            onClick={onRefreshTopic}
-          />
-        </span>
-        <span className={styles.idle_topic}>{topicData.topic}</span>
-      </div>
+        {/* Блок с темой дебатов */}
+        <div className={styles.topic_box}>
+          <span className={styles.idle_subtitle}>Тема дебатов</span>
+          <p className={styles.idle_topic}>{topicData.topic}</p>
+        </div>
 
-      <div className={styles.idle_box}>
-        <span className={styles.idle_subtitle}>
-          Определите позицию
-        </span>
-        <div className={styles.pos_btns}>
-          <button
-            className={`${styles.pos_btn} ${userPosition === topicData.position[0] ? styles.active : ''}`}
-            onClick={() => onPositionSelect(topicData.position[0])}
-          >
-            {topicData.position[0]}
-          </button>
-          <button
-            className={`${styles.pos_btn} ${userPosition === topicData.position[1] ? styles.active : ''}`}
-            onClick={() => onPositionSelect(topicData.position[1])}
-          >
-            {topicData.position[1]}
-          </button>
+        {/* Блок выбора позиции */}
+        <div className={styles.position_box}>
+          <span className={styles.idle_subtitle}>Определите позицию</span>
+          <div className={styles.pos_btns}>
+            {topicData.position.map((pos) => (
+              <ExerciseButton
+                key={pos}
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={userPosition === pos}
+                onClick={() => onPositionSelect(pos)}
+                className={styles.pos_btn}
+              >
+                {pos}
+              </ExerciseButton>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStartDebate}
-          disabled={!topicData || !userPosition}
+          disabled={!userPosition}
+          className={styles.start_btn}
         >
-          К дебатам
-        </button>
-      </div>
+          Начать диалог
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

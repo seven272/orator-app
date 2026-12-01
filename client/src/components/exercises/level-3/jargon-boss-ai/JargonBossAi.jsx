@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
-import styles from './JargonBossAi.module.css'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { jargonScenarios } from '../../../../assets/data/exercises/level3/ai-jargon-boss/jargonScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import JargonIdle from './jargon-idle/JargonIdle'
 import JargonProcess from './jargon-process/JargonProcess'
-import JargonResult from './jargon-result/JargonResult'
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
 
@@ -19,11 +17,11 @@ import {
   fetchResponseJargonBoss,
   fetchFinishJargonBoss,
 } from '../../../../redux/slices/ai-exercises/jargonBossSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
-const TIME_ROUND = 20 // Даем 20 секунд на интеграцию блатного жаргона
+const TIME_ROUND = 20 
 
 const JargonBossAi = ({ alias, isDaily }) => {
   const { startListening, stopListening, resetTranscript } = useSpeechSber()
@@ -34,11 +32,10 @@ const JargonBossAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
   const exerciseState = useSelector((state) => state.jargonBoss)
-  const { messages, exStatus, aiStatus, reputation } = exerciseState
+  const { messages, exStatus, aiStatus, reputation, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация темы конфликта
@@ -109,15 +106,17 @@ const JargonBossAi = ({ alias, isDaily }) => {
 
   if (!randomScenario) return <Spinner centered={true} />
   return (
-    <div className={styles.main_jargon}>
-      <h2 className={styles.title}>Разрули Тёрки</h2>
-      <p className={styles.descr}>Поставь наглого оппонента на место разговором по понятиям</p>
+  
 
-      <div className={styles.screen}>
+        <ExerciseWrapper
+      title="Разрули Тёрки"
+      description="Поставь наглого оппонента на место разговором по понятиям"
+      alias={alias}
+    >
         {screenStatus === SCREEN_STATUS.IDLE && (
           <JargonIdle
             onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
+         
             situationData={randomScenario}
             onStart={handleStartExercise}
           />
@@ -138,18 +137,15 @@ const JargonBossAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <JargonResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+       {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom'
 
 import { useDispatch, useSelector } from 'react-redux'
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './HistoricalAi.module.css'
+
 // Импортируем нашу базу из 20 сценариев, которую создали ранее
 import aiHistoricalScenarios from '../../../../assets/data/exercises/level3/ai-historical-battle/historicalScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import HistoricalIdle from './historical-idle/HistoricalIdle'
 import HistoricalProcess from './historical-process/HistoricalProcess'
-import HistoricalResult from './historical-result/HistoricalResult'
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import {
   SCREEN_STATUS,
@@ -23,8 +22,8 @@ import {
   fetchResponseHistorical,
   fetchFinishHistorical,
 } from '../../../../redux/slices/ai-exercises/historicalSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 // Новые константы под измененные требования
 const TOTAL_ROUNDS = 1
@@ -43,10 +42,9 @@ const HistoricalAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   const exerciseState = useSelector((state) => state.historical)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация случайного исторического сценария
@@ -129,52 +127,43 @@ const HistoricalAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_historical}>
-      <h2 className={styles.title}>Эхо Истории</h2>
-      <p className={styles.descr}>
-        Примени приемы великих ораторов в реальной жизни
-      </p>
-
-      <div className={styles.screen}>
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <HistoricalIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            scenarioData={randomScenario}
-            onStart={handleStartExercise}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <HistoricalProcess
-            numberRounds={TOTAL_ROUNDS}
-            scenario={randomScenario}
-            messages={messages}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            audioBlob={audioBlob}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishHistorical={handleFinishHistorical}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <HistoricalResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Эхо Истории"
+      description="Примени приемы великих ораторов в реальной жизни"
+      alias={alias}
+    >
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <HistoricalIdle
+          onRefreshTopic={handleRefreshTopic}
+          scenarioData={randomScenario}
+          onStart={handleStartExercise}
         />
-      </Modal>
-    </div>
+      )}
+
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <HistoricalProcess
+          numberRounds={TOTAL_ROUNDS}
+          scenario={randomScenario}
+          messages={messages}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          audioBlob={audioBlob}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishHistorical={handleFinishHistorical}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

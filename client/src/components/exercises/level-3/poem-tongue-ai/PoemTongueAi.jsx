@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './PoemTongueAi.module.css' // Стилизуется по аналогии с TribuneAi
+
 import poemTongueScenarios from '../../../../assets/data/exercises/level3/ai-poem-tongue/poemTongueScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import PoemTongueIdle from './poem-tongue-idle/PoemTongueIdle'
 import PoemTongueProcess from './poem-tongue-process/PoemTongueProcess'
-import PoemTongueResult from './poem-tongue-result/PoemTongueResult'
+
 import { useSpeechYandex } from '../../../../hooks/useSpeechYandex'
 import {
   SCREEN_STATUS,
@@ -21,8 +21,9 @@ import {
   fetchResponsePoemTongue,
   fetchFinishPoemTongue,
 } from '../../../../redux/slices/ai-exercises/poemTongueSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+// новый импорт
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 1
 const TIME_ROUND = 30
@@ -42,11 +43,10 @@ const PoemTongueAi = ({ alias, isDaily }) => {
   const [randomTongue, setRandomTongue] = useState(null)
   const [poolTongue, setPoolTongue] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // Достаем текущее состояние упражнения из Redux-хранилища
   const exerciseState = useSelector((state) => state.poemTongue)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация первой случайной скороговорки из базы на 10 штук
@@ -143,57 +143,46 @@ const PoemTongueAi = ({ alias, isDaily }) => {
   if (!randomTongue) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_tongue}>
-      <h2 className={styles.title}>Тяжелая дикция</h2>
-      <p className={styles.descr}>
-        Прокачай артикуляцию и речевую опору на коварных текстах
-      </p>
-
-      <div className={styles.screen}>
-        {/* ЭКРАН 1: Ожидание старта (Idle) */}
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <PoemTongueIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            tongueData={randomTongue}
-            onStart={handleStartTongue}
-          />
-        )}
-
-        {/* ЭКРАН 2: Чтение скороговорки и запись (Process) */}
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <PoemTongueProcess
-            numberRounds={TOTAL_ROUNDS}
-            tongue={randomTongue}
-            messages={messages}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            audioBlob={audioBlob}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishTongue={handleFinishTongue}
-            onAutoFinish={handleAutoSubmit}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {/* ЭКРАН 3: Логопедический вердикт ИИ (Result) */}
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <PoemTongueResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      {/* Модалка с теоретическим материалом */}
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Тяжелая дикция"
+      description="Прокачай артикуляцию и речевую опору на коварных текстах"
+      alias={alias}
+    >
+      {/* ЭКРАН 1: Ожидание старта (Idle) */}
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <PoemTongueIdle
+          onRefreshTopic={handleRefreshTopic}
+          tongueData={randomTongue}
+          onStart={handleStartTongue}
         />
-      </Modal>
-    </div>
+      )}
+
+      {/* ЭКРАН 2: Чтение скороговорки и запись (Process) */}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <PoemTongueProcess
+          numberRounds={TOTAL_ROUNDS}
+          tongue={randomTongue}
+          messages={messages}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          audioBlob={audioBlob}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishTongue={handleFinishTongue}
+          onAutoFinish={handleAutoSubmit}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

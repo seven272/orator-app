@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
 
-import styles from './StarBridgeAi.module.css'
+
 import { starScenarios } from '../../../../assets/data/exercises/level3/ai-star-bridge/starScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import StarBridgeIdle from './star-bridge-idle/StarBridgeIdle'
 import StarBridgeProcess from './star-bridge-process/StarBridgeProcess'
-import StarBridgeResult from './star-bridge-result/StarBridgeResult'
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
 
@@ -19,11 +18,11 @@ import {
   fetchResponseStarBridge,
   fetchFinishStarBridge,
 } from '../../../../redux/slices/ai-exercises/starBridgeSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
-const TIME_ROUND = 20 // Ультра-короткий лимит (20 сек) для Elevator Pitch в лифте
+const TIME_ROUND = 20 
 
 const StarBridgeAi = ({ alias, isDaily }) => {
   const { startListening, stopListening, resetTranscript } = useSpeechSber()
@@ -34,11 +33,11 @@ const StarBridgeAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
+
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
   const exerciseState = useSelector((state) => state.starBridge)
-  const { messages, exStatus, aiStatus, attention } = exerciseState
+  const { messages, exStatus, aiStatus, attention, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация переговорного кейса
@@ -110,15 +109,18 @@ const StarBridgeAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main}>
-      <h2 className={styles.title}>Мост к кумиру</h2>
-      <p className={styles.descr}>У тебя есть всего 3 раунда в лифте, чтобы заинтересовать топ-босса или селебрити</p>
 
-      <div className={styles.screen}>
+    <ExerciseWrapper
+      title="Мост к кумиру"
+      description="У тебя есть всего 3 раунда в лифте, чтобы заинтересовать топ-босса или селебрити"
+      alias={alias}
+    >
+
+  
         {screenStatus === SCREEN_STATUS.IDLE && (
           <StarBridgeIdle
             onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
+ 
             situationData={randomScenario}
             onStart={handleStartExercise}
           />
@@ -139,18 +141,16 @@ const StarBridgeAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <StarBridgeResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
+         {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
 
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+    </ExerciseWrapper>
   )
 }
 

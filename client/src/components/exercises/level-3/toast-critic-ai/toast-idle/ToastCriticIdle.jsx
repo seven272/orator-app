@@ -1,59 +1,54 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 
 import styles from './ToastCriticIdle.module.css'
 
-const ToastCriticIdle = ({
-  onRefreshTopic,
-  onShowTheory,
-  situationData,
-  onStart,
-}) => {
+const ToastCriticIdle = ({ onRefreshTopic, situationData, onStart }) => {
   return (
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Изучить структуру тостов
-      </button>
-
-      <span className={styles.screen_idle_title}>
-        Сменить инфоповод{' '}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
           onClick={onRefreshTopic}
-        />
-      </span>
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить инфоповод</span>
+        </button>
 
-      <div className={styles.idle_box}>
-        <span className={styles.idle_text}> 
-          <strong>Повод:</strong> {situationData.situation}
-        
-        </span>
-        <span className={styles.idle_text}> 
-          
-          <strong>Детали:</strong> {situationData.event}
-        </span>
-        
-        {/* Контейнер обязательной схемы тоста */}
-        <div className={styles.concepts_wrapper}>
-          <div className={styles.concept_item}>
-            <span className={styles.concept_label}>Обязательная композиция</span>
-            <span className={styles.concept_name}>{situationData.schema}</span>
+        <div className={styles.idle_box}>
+          <p className={styles.idle_text}>
+            <strong>Повод:</strong> {situationData.situation}
+          </p>
+          <p className={styles.idle_text}>
+            <strong>Детали:</strong> {situationData.event}
+          </p>
+
+          {/* Контейнер обязательной схемы тоста */}
+          <div className={styles.concepts_wrapper}>
+            <div className={styles.concept_item}>
+              <span className={styles.concept_label}>
+                Обязательная композиция
+              </span>
+              <span className={styles.concept_name}>
+                {situationData.schema}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!situationData}
+          className={styles.start_btn}
         >
           Взять микрофон
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

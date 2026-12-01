@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './PoemActingAi.module.css'
+
 import poemActingScenarios from '../../../../assets/data/exercises/level3/ai-poem-acting/poemActingScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import PoemActingIdle from './poem-acting-idle/PoemActingIdle'
 import PoemActingProcess from './poem-acting-process/PoemActingProcess'
-import PoemActingResult from './poem-acting-result/PoemActingResult'
 import { useSpeechYandex } from '../../../../hooks/useSpeechYandex'
 import {
   SCREEN_STATUS,
@@ -22,8 +21,8 @@ import {
   fetchResponsePoemActing,
   fetchFinishPoemActing,
 } from '../../../../redux/slices/ai-exercises/poemActingSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 1
 const TIME_ROUND = 30
@@ -43,11 +42,10 @@ const PoemActingAi = ({ alias, isDaily }) => {
   const [randomActing, setRandomActing] = useState(null)
   const [poolActing, setPoolActing] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // Извлекаем стейт сессии актера
   const exerciseState = useSelector((state) => state.poemActing)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Подгружаем случайный актерский вызов из 10 штук
@@ -138,57 +136,47 @@ const PoemActingAi = ({ alias, isDaily }) => {
   if (!randomActing) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_poem_acting}>
-      <h2 className={styles.title}>Мастер дубляжа</h2>
-      <p className={styles.descr}>
-        Примерь на себя неожиданные роли и прокачай харизму через
-        стихи
-      </p>
-
-      <div className={styles.screen}>
-        {/* ЭКРАН 1: Ожидание (Idle) */}
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <PoemActingIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            actingData={randomActing}
-            onStart={handleStartActing}
-          />
-        )}
-
-        {/* ЭКРАН 2: Запись и Чтение (Process) */}
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <PoemActingProcess
-            numberRounds={TOTAL_ROUNDS}
-            acting={randomActing}
-            messages={messages}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            audioBlob={audioBlob}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishActing={handleFinishActing}
-            onAutoFinish={handleAutoSubmit}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {/* ЭКРАН 3: Вердикт ИИ-Режиссера (Result) */}
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <PoemActingResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Мастер дубляжа"
+      description="Примерь на себя неожиданные роли и прокачай харизму через
+        стихи"
+      alias={alias}
+    >
+      {/* ЭКРАН 1: Ожидание (Idle) */}
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <PoemActingIdle
+          onRefreshTopic={handleRefreshTopic}
+          actingData={randomActing}
+          onStart={handleStartActing}
         />
-      </Modal>
-    </div>
+      )}
+
+      {/* ЭКРАН 2: Запись и Чтение (Process) */}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <PoemActingProcess
+          numberRounds={TOTAL_ROUNDS}
+          acting={randomActing}
+          messages={messages}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          audioBlob={audioBlob}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishActing={handleFinishActing}
+          onAutoFinish={handleAutoSubmit}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './ToastCriticAi.module.css'
 import { toastScenarios } from '../../../../assets/data/exercises/level3/ai-toast-critic/toastScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import ToastCriticIdle from './toast-idle/ToastCriticIdle'
 import ToastCriticProcess from './toast-process/ToastCriticProcess'
-import ToastCriticResult from './toast-result/ToastCriticResult'
+
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
-import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
+import {
+  SCREEN_STATUS,
+  AI_STATUS,
+} from '../../../../constants/exercises'
 
 import {
   setToastCriticAiStatus,
@@ -19,14 +21,15 @@ import {
   fetchResponseToastCritic,
   fetchFinishToastCritic,
 } from '../../../../redux/slices/ai-exercises/toastCriticSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 1 // Особенность тренажера: игрок произносит один цельный праздничный тост
 const TIME_ROUND = 35 // 35 секунд на разворот красивой структуры тоста
 
 const ToastCriticAi = ({ alias, isDaily }) => {
-  const { startListening, stopListening, resetTranscript } = useSpeechSber()
+  const { startListening, stopListening, resetTranscript } =
+    useSpeechSber()
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
@@ -34,16 +37,19 @@ const ToastCriticAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
   const exerciseState = useSelector((state) => state.toastCritic)
-  const { messages, exStatus, aiStatus, emotionalResponse } = exerciseState
+  const { messages, exStatus, aiStatus, emotionalResponse, verdict } =
+    exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация праздничного инфоповода
   useEffect(() => {
-    const { selectedItem, newPool } = getRandomObjTask([], toastScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      [],
+      toastScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
 
@@ -69,7 +75,9 @@ const ToastCriticAi = ({ alias, isDaily }) => {
 
     stopListening((readyBlob) => {
       if (!readyBlob || readyBlob.size === 0) {
-        console.warn('Микрофон выдал пустой буфер в банкетном критике')
+        console.warn(
+          'Микрофон выдал пустой буфер в банкетном критике',
+        )
         return
       }
 
@@ -78,7 +86,7 @@ const ToastCriticAi = ({ alias, isDaily }) => {
       dispatch(
         fetchResponseToastCritic({
           audioBlob: readyBlob,
-        })
+        }),
       ).then(() => {
         resetTranscript()
       })
@@ -91,7 +99,10 @@ const ToastCriticAi = ({ alias, isDaily }) => {
   }
 
   const handleRefreshTopic = () => {
-    const { selectedItem, newPool } = getRandomObjTask(poolScenarios, toastScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      poolScenarios,
+      toastScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
     dispatch(resetToastCriticState())
@@ -109,48 +120,44 @@ const ToastCriticAi = ({ alias, isDaily }) => {
 
   if (!randomScenario) return <Spinner centered={true} />
 
-  return ( 
-    <div className={styles.main}>
-      <h2 className={styles.title}>Банкетный критик</h2>
-      <p className={styles.descr}>Произнеси праздничный тост по заданной схеме и получи рецензию эксперта</p>
+  return (
+    <ExerciseWrapper
+      title="Банкетный критик"
+      description="Произнеси праздничный тост по заданной схеме и получи рецензию эксперта"
+      alias={alias}
+    >
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <ToastCriticIdle
+          onRefreshTopic={handleRefreshTopic}
+          situationData={randomScenario}
+          onStart={handleStartExercise}
+        />
+      )}
 
-      <div className={styles.screen}>
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <ToastCriticIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            situationData={randomScenario}
-            onStart={handleStartExercise}
-          />
-        )}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <ToastCriticProcess
+          numberRounds={TOTAL_ROUNDS}
+          scenario={randomScenario}
+          messages={messages}
+          emotionalProgress={emotionalResponse}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishDialog={handleFinishDialog}
+          isAiThinking={isLoading}
+        />
+      )}
 
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <ToastCriticProcess
-            numberRounds={TOTAL_ROUNDS}
-            scenario={randomScenario}
-            messages={messages}
-            emotionalProgress={emotionalResponse}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishDialog={handleFinishDialog}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <ToastCriticResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

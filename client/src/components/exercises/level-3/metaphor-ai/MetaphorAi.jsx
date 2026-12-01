@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
-import styles from './MetaphorAi.module.css'
 
 // Импортируем массив тестовых сценариев переводчика
 import metaphorScenarios from '../../../../assets/data/exercises/level3/ai-metaphor/metaphorScenarios'
@@ -11,7 +10,6 @@ import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRan
 // Будущие дочерние компоненты переводчика
 import MetaphorIdle from './metaphor-idle/MetaphorIdle'
 import MetaphorProcess from './metaphor-process/MetaphorProcess'
-import MetaphorResult from './metaphor-result/MetaphorResult'
 
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import {
@@ -28,8 +26,8 @@ import {
   fetchFinishMetaphor,
 } from '../../../../redux/slices/ai-exercises/metaphorSlice'
 
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
 const TIME_ROUND = 20
@@ -44,11 +42,10 @@ const MetaphorAi = ({ alias, isDaily }) => {
   const [randomSituation, setRandomSituation] = useState(null)
   const [poolSituation, setPoolSituation] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- REDUX СТEЙТ ---
   const exerciseState = useSelector((state) => state.metaphor)
-  const { messages, exStatus, aiStatus, understanding } =
+  const { messages, exStatus, aiStatus, understanding , verdict} =
     exerciseState
   const isLoading = exStatus === 'loading'
 
@@ -125,17 +122,19 @@ const MetaphorAi = ({ alias, isDaily }) => {
   if (!randomSituation) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_metaphor}>
-      <h2 className={styles.title}>Трудный переводчик</h2>
-      <p className={styles.descr}>
-        Прояви находчивость и объясни заумный термин на понятном языке
-      </p>
+    
 
-      <div className={styles.screen}>
+      <ExerciseWrapper
+      title="Трудный переводчик"
+      description="Прояви находчивость и объясни заумный термин на понятном языке"
+      alias={alias}
+    >
+
+    
         {screenStatus === SCREEN_STATUS.IDLE && (
           <MetaphorIdle
             onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
+           
             situationData={randomSituation}
             onStart={handleStartExercise}
           />
@@ -155,21 +154,17 @@ const MetaphorAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <MetaphorResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
+        
+   
+ {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
           alias={alias}
-          onClose={() => setShowModal(false)}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
         />
-      </Modal>
-    </div>
+      )}
+    </ExerciseWrapper>
   )
 }
 

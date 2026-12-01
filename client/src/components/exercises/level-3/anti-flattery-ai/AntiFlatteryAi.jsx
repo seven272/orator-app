@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
 
-import styles from './AntiFlatteryAi.module.css'
 import { flatteryScenarios } from '../../../../assets/data/exercises/level3/ai-anti-flattery/flatteryScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import AntiFlatteryIdle from './anti-flattery-idle/AntiFlatteryIdle'
 import AntiFlatteryProcess from './anti-flattery-process/AntiFlatteryProcess'
-import AntiFlatteryResult from './anti-flattery-result/AntiFlatteryResult'
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
-import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
+import {
+  SCREEN_STATUS,
+  AI_STATUS,
+} from '../../../../constants/exercises'
 
 import {
   setFlatteryAiStatus,
@@ -19,14 +20,15 @@ import {
   fetchResponseAntiFlattery,
   fetchFinishAntiFlattery,
 } from '../../../../redux/slices/ai-exercises/antiFlatterySlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
 const TIME_ROUND = 20 // 30 секунд на жесткий и аргументированный отказ
 
-const AntiFlatteryAi = ({ alias, isDaily }) => {
-  const { startListening, stopListening, resetTranscript } = useSpeechSber()
+const AntiFlatteryAi = ({ alias = 'ai-anti-flattery', isDaily }) => {
+  const { startListening, stopListening, resetTranscript } =
+    useSpeechSber()
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
@@ -34,16 +36,19 @@ const AntiFlatteryAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
   const exerciseState = useSelector((state) => state.antiFlattery)
-  const { messages, exStatus, aiStatus, borders } = exerciseState
+  const { messages, exStatus, aiStatus, borders, verdict } =
+    exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация переговорного кейса
   useEffect(() => {
-    const { selectedItem, newPool } = getRandomObjTask([], flatteryScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      [],
+      flatteryScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
 
@@ -69,7 +74,9 @@ const AntiFlatteryAi = ({ alias, isDaily }) => {
 
     stopListening((readyBlob) => {
       if (!readyBlob || readyBlob.size === 0) {
-        console.warn('Микрофон выдал пустой буфер в сессии отражения лести')
+        console.warn(
+          'Микрофон выдал пустой буфер в сессии отражения лести',
+        )
         return
       }
 
@@ -78,7 +85,7 @@ const AntiFlatteryAi = ({ alias, isDaily }) => {
       dispatch(
         fetchResponseAntiFlattery({
           audioBlob: readyBlob,
-        })
+        }),
       ).then(() => {
         resetTranscript()
       })
@@ -91,7 +98,10 @@ const AntiFlatteryAi = ({ alias, isDaily }) => {
   }
 
   const handleRefreshTopic = () => {
-    const { selectedItem, newPool } = getRandomObjTask(poolScenarios, flatteryScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      poolScenarios,
+      flatteryScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
     dispatch(resetFlatteryState())
@@ -110,47 +120,44 @@ const AntiFlatteryAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_container}>
-      <h2 className={styles.title}>Анти-Лесть</h2>
-      <p className={styles.descr}>Защити свои деловые интересы и личные границы от приторных манипуляций</p>
+    <ExerciseWrapper
+      title="Анти-лесть"
+      description="Защити свои личные границы от приторных
+        манипуляций"
+      alias={alias}
+    >
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <AntiFlatteryIdle
+          onRefreshTopic={handleRefreshTopic}
+          situationData={randomScenario}
+          onStart={handleStartExercise}
+        />
+      )}
 
-      <div className={styles.screen}>
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <AntiFlatteryIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            situationData={randomScenario}
-            onStart={handleStartExercise}
-          />
-        )}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <AntiFlatteryProcess
+          numberRounds={TOTAL_ROUNDS}
+          scenario={randomScenario}
+          messages={messages}
+          bordersProgress={borders}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishDialog={handleFinishDialog}
+          isAiThinking={isLoading}
+        />
+      )}
 
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <AntiFlatteryProcess
-            numberRounds={TOTAL_ROUNDS}
-            scenario={randomScenario}
-            messages={messages}
-            bordersProgress={borders}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishDialog={handleFinishDialog}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <AntiFlatteryResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

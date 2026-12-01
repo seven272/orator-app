@@ -1,53 +1,53 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
-
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import styles from './IcebreakerIdle.module.css'
 
 const IcebreakerIdle = ({
   onRefreshTopic,
-  onShowTheory,
   situationData,
   onStart,
 }) => {
   return (
+
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Ознакомиться с теорией
-      </button>
-      <span className={styles.screen_idle_title}>
-        Сменить задание{' '}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
+     {/* копируем отсюда */}
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
           onClick={onRefreshTopic}
-        />
-      </span>
-      <div className={styles.idle_box}>
-        <span className={styles.idle_text}>
-          <strong>Контекст:</strong> {situationData.category}
-        </span>
-        <span className={styles.idle_text}>
-          <strong>Ваша роль:</strong> {situationData.role}
-        </span>
-        <span className={styles.idle_text}>
-          <strong>Ваш собеседник:</strong> {situationData.target}
-        </span>
-        <span className={styles.idle_text}>
-          {situationData.context}
-        </span>
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
+
+        <div className={styles.idle_box}>
+          <p className={styles.idle_text}>
+            <strong>Контекст:</strong> {situationData.category}
+          </p>
+          <p className={styles.idle_text}>
+            <strong>Ваша роль:</strong> {situationData.role}
+          </p>
+          <p className={styles.idle_text}>
+            <strong>Ваш собеседник:</strong> {situationData.target}
+          </p>
+          {situationData.context && (
+            <p className={styles.idle_context}>{situationData.context}</p>
+          )}
+        </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!situationData}
+          className={styles.start_btn}
         >
           Начать диалог
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

@@ -1,18 +1,20 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
-import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa' // Подключаем иконки плеера
-
-import styles from './TribuneProcess.module.css'
-import ChatTribune from './chat-tribune/ChatTribune'
+import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa'
 import { AI_STATUS } from '../../../../../constants/exercises'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
+import styles from './TribuneProcess.module.css'
 
 const TribuneProcess = ({
   numberRounds,
   messages,
   timeLimit,
-  aiStatus, 
-  audioBlob, // Принимаем аудио-блоб от родительского компонента
+  aiStatus,
+  audioBlob,
   onStopRecording,
   onStartRecording,
   onFinishTribune,
@@ -22,19 +24,16 @@ const TribuneProcess = ({
   const [currentRound, setCurrentRound] = useState(0)
   const [audioUrl, setAudioUrl] = useState(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  
+
   const audioRef = useRef(null)
   const userMessagesCount = messages.filter((msg) => msg.role === 'user').length
   const progress = (currentRound / numberRounds) * 100
 
-  // Генерируем локальную ссылку на аудиофайл в памяти браузера, когда запись завершена
   useEffect(() => {
     if (audioBlob && audioBlob.size > 0) {
       const url = URL.createObjectURL(audioBlob)
       setAudioUrl(url)
-    }
-    return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl) // Защита от утечек памяти при выходе
+      return () => URL.revokeObjectURL(url)
     }
   }, [audioBlob])
 
@@ -46,7 +45,6 @@ const TribuneProcess = ({
     }
   }, [currentRound, numberRounds, aiStatus, userMessagesCount])
 
-  // Сброс таймера и состояния плеера перед новым раундом записи
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       setTimer(timeLimit)
@@ -55,19 +53,17 @@ const TribuneProcess = ({
     }
   }, [aiStatus, timeLimit])
 
-  // Таймер обратного отсчета
   useEffect(() => {
     let interval
     if (aiStatus === AI_STATUS.RECORDING && timer > 0) {
       interval = setInterval(() => setTimer((prev) => prev - 1), 1000)
     }
     if (timer === 0 && aiStatus === AI_STATUS.RECORDING) {
-      onStopRecording() 
+      onStopRecording()
     }
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
-  // Управление воспроизведением речи пользователя
   const togglePlayAudio = () => {
     if (!audioRef.current) return
 
@@ -80,87 +76,99 @@ const TribuneProcess = ({
     }
   }
 
-  const handleAudioEnded = () => {
-    setIsPlaying(false)
-  }
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Упражнение окончено'
+      : `Раунд ${currentRound} из ${numberRounds}`
 
   return (
     <div className={styles.screen_running}>
-      {/* Скрытый нативный элемент плеера */}
       {audioUrl && (
-        <audio 
-          ref={audioRef} 
-          src={audioUrl} 
-          onEnded={handleAudioEnded} 
-          style={{ display: 'none' }} 
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onEnded={() => setIsPlaying(false)}
+          style={{ display: 'none' }}
         />
       )}
 
-      {/* Прогресс-бар */}
-      <div className={styles.debate_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Упражнение окончено'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div className={styles.progress_bar_fill} style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
+      <ExerciseHeader progress={progress} progressText={progressLabel} />
 
-      <ChatTribune messages={messages} aiStatus={aiStatus} isAiThinking={isAiThinking} />
-
-      <div className={styles.debate_footer}>
+      <ExerciseChat messages={messages} aiStatus={aiStatus} isAiThinking={isAiThinking} statusTexts={{ [AI_STATUS.AI_THINKING]: 'Готовлю аргументы...' }} /> 
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button onClick={onStartRecording} className={styles.record_full_btn}>
-            Нажмите, чтобы <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            Нажмите, чтобы <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
-            <button onClick={onStopRecording} className={styles.stop_btn}>
+            <button
+              type="button"
+              onClick={onStopRecording}
+              className={styles.stop_btn}
+              aria-label="Остановить запись"
+            >
               <FaStopCircle size={45} />
             </button>
           </div>
         )}
 
-        {(aiStatus === AI_STATUS.PROCESSING || aiStatus === AI_STATUS.AI_THINKING) && (
+        {(aiStatus === AI_STATUS.PROCESSING ||
+          aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span><span></span><span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
-              {aiStatus === AI_STATUS.PROCESSING ? 'Обработка речи...' : 'ИИ готовит ответ...'}
+              {aiStatus === AI_STATUS.PROCESSING
+                ? 'Обработка речи...'
+                : 'ИИ готовит ответ...'}
             </span>
           </div>
         )}
 
-        {/* Обновленный блок финальных действий: разделение места между плеером и отправкой */}
-        {aiStatus === AI_STATUS.FINISHED && (
+     {aiStatus === AI_STATUS.FINISHED && (
           <div className={styles.finished_actions_group}>
             {audioUrl && (
-              <button 
-                onClick={togglePlayAudio} 
-                className={`${styles.listen_btn} ${isPlaying ? styles.listen_active : ''}`}
+              <ExerciseButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={isPlaying}
+                onClick={togglePlayAudio}
+                className={styles.listen_btn}
               >
-                {isPlaying ? <FaPause size={16} /> : <FaPlay size={16} />}
-                <span>{isPlaying ? 'Пауза' : 'Слушать речь'}</span>
-              </button>
+                {isPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
+                <span>
+                  {isPlaying ? (
+                    'Пауза'
+                  ) : (
+                    <>
+                      Слушать<span className={styles.hide_mobile}> речь</span>
+                    </>
+                  )}
+                </span>
+              </ExerciseButton>
             )}
-            
-            <button onClick={onFinishTribune} className={styles.debate_finish_btn}>
-              Анализ ИИ <TbScoreboard size={22} />
-            </button>
+
+            <ExerciseButton
+              variant="primary"
+              size="sm"
+              onClick={onFinishTribune}
+              className={styles.finish_btn}
+            >
+              <span>Анализ ИИ</span>
+              <TbScoreboard size={19} />
+            </ExerciseButton>
           </div>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './RandomWordAi.module.css'
 import randomWordScenarios from '../../../../assets/data/exercises/level3/ai-random-word/randomWordScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import RandomWordIdle from './random-word-idle/RandomWordIdle'
 import RandomWordProcess from './random-word-process/RandomWordProcess'
-import RandomWordResult from './random-word-result/RandomWordResult'
 import { useSpeechYandex } from '../../../../hooks/useSpeechYandex'
 import {
   SCREEN_STATUS,
   AI_STATUS,
 } from '../../../../constants/exercises'
-
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 import {
   setRandomWordAiStatus,
   resetRandomWordState,
@@ -21,8 +21,6 @@ import {
   fetchResponseRandomWord,
   fetchFinishRandomWord,
 } from '../../../../redux/slices/ai-exercises/randomWordSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
 
 const TOTAL_ROUNDS = 1
 const TIME_ROUND = 60 // Для импровизации обычно закладывают чуть больше времени (например, 60 сек)
@@ -42,11 +40,10 @@ const RandomWordAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // Достаем текущее состояние упражнения из Redux-хранилища
   const exerciseState = useSelector((state) => state.randomWord)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация первого случайного сценария из "шляпы"
@@ -143,58 +140,47 @@ const RandomWordAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_word}>
-      <h2 className={styles.title}>Слово из шляпы</h2>
-      <p className={styles.descr}>
-        Прокачай харизму и скорость мышления, интегрируя абсурдные
-        слова в речь
-      </p>
-
-      <div className={styles.screen}>
-        {/* ЭКРАН 1: Ожидание старта (Idle) */}
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <RandomWordIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            scenarioData={randomScenario}
-            onStart={handleStartScenario}
-          />
-        )}
-
-        {/* ЭКРАН 2: Разговорный спич и запись (Process) */}
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <RandomWordProcess
-            numberRounds={TOTAL_ROUNDS}
-            scenario={randomScenario}
-            messages={messages}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            audioBlob={audioBlob}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishScenario={handleFinishScenario}
-            onAutoFinish={handleAutoSubmit}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {/* ЭКРАН 3: Вердикт ИИ-жюри (Result) */}
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <RandomWordResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      {/* Модалка с теоретическим материалом */}
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Слово из шляпы"
+      description="Прокачай харизму и скорость мышления, интегрируя абсурдные
+        слова в речь"
+      alias={alias}
+    >
+      {/* ЭКРАН 1: Ожидание старта (Idle) */}
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <RandomWordIdle
+          onRefreshTopic={handleRefreshTopic}
+          scenarioData={randomScenario}
+          onStart={handleStartScenario}
         />
-      </Modal>
-    </div>
+      )}
+
+      {/* ЭКРАН 2: Разговорный спич и запись (Process) */}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <RandomWordProcess
+          numberRounds={TOTAL_ROUNDS}
+          scenario={randomScenario}
+          messages={messages}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          audioBlob={audioBlob}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishScenario={handleFinishScenario}
+          onAutoFinish={handleAutoSubmit}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

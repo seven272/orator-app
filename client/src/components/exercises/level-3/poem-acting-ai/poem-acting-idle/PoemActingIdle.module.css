@@ -2,31 +2,67 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.idle_content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  row-gap: 15px;
-  width: 100%;
+  row-gap: var(--ex-content-gap, 16px);
+  padding: var(--ex-content-padding, 20px) 0;
 }
 
-.screen_idle_title {
-  color: var(--color-blue);
-  font: var(--font-title);
-  display: flex;
+/* Кнопка смены задания */
+.refresh_btn {
+  appearance: none;
+  display: inline-flex;
   align-items: center;
-  column-gap: 10px;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--color-secondary);
+  color: var(--color-primary);
+  font-family: var(--font-family-upstring);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
 }
 
-/* Выполнение Правила №4: display: block и text-align: center с ограничением по ширине */
-/* Синий полупрозрачный фон из Трибуны без белых карточек */
+.refresh_icon {
+  transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+  .refresh_btn:hover {
+    background: var(--color-white);
+  }
+
+  .refresh_btn:hover .refresh_icon {
+    transform: rotate(180deg);
+  }
+}
+
+.refresh_btn:active {
+  transform: scale(0.97);
+}
+
+/* Основной контейнер задания */
 .idle_box {
   width: 100%;
   display: block;
   text-align: center;
-  background: rgba(0, 123, 255, 0.1);
-  padding: 15px 15px;
+  background: rgba(0, 122, 255, 0.08);
+  padding: 18px 20px;
   box-sizing: border-box;
 }
 
+/* Бейдж актерской роли */
 .role_badge_container {
   display: flex;
   flex-direction: column;
@@ -37,119 +73,50 @@
 
 .idle_subtitle {
   font: var(--font-subtitle);
-  color: var(--color-text-primary);
-  font-size: 13px;
-  opacity: 0.8;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-/* Элегантный бейдж для выделения роли */
 .role_badge {
   background: var(--color-blue);
-  color: white;
-  padding: 4px 12px;
-  border-radius: 6px;
-  font-weight: 700;
+  color: var(--color-white);
+  padding: 5px 14px;
+  border-radius: 8px;
+  font-family: var(--font-family-subtitle);
   font-size: 14px;
-  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2);
 }
 
-/* Текст инструкций режиссера */
+/* Инструкция по отыгрышу */
 .idle_text {
   width: 100%;
+  margin: 0 0 14px 0;
   text-align: center;
   color: var(--color-text-primary);
   font: var(--font-m);
-  line-height: 1.4;
-  margin: 0 0 14px 0;
+  line-height: 1.45;
 }
 
-/* Предпросмотр стихотворения */
+/* Предпросмотр стихотворения в аккуратной белой плашке */
 .poem_preview_text {
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--color-text-primary);
-  font-style: italic;
-  opacity: 0.85;
-  margin: 0;
-}
-
-.change_topic_icon {
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.idle_footer {
   width: 100%;
-  min-height: 80px;
-  display: flex;
-  background: rgba(255, 255, 255, 0.5);
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  align-items: center;
-  justify-content: center;
+  margin: 0;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 122, 255, 0.12);
+  border-radius: 14px;
+  font: var(--font-m);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-text-dark);
+  font-style: italic;
+  text-align: center;
+  white-space: pre-line;
 }
 
-.btn_start {
-  width: 80%;
-  padding: 14px;
-  border-radius: 12px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-title);
-  transition:
-    transform 0.2s,
-    background 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-}
-
-.btn_start:disabled {
-  width: 80%;
-  padding: 14px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: var(--color-white);
-  color: var(--color-grey);
-  font: var(--font-title);
-  border-radius: 12px;
-  border: 1px solid var(--color-grey);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.btn_theory {
-  appearance: none;
-  background: transparent;
-  border: 1px solid var(--vkui--color_separator_primary);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 12px auto;
-  padding: 8px 16px;
-  color: var(--vkui--color_text_secondary);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    transform 0.1s active;
-}
-
-@media (hover: hover) {
-  .btn_theory:hover {
-    background-color: var(--vkui--color_background_secondary);
-  }
-}
-
-.btn_theory:active {
-  transform: scale(0.97);
-  background-color: var(--vkui--color_background_secondary);
-}
-
-.theory_icon {
-  color: var(--vkui--color_icon_medium);
+.start_btn {
+  max-width: 320px;
 }

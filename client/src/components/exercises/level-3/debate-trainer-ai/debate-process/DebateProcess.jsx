@@ -3,10 +3,12 @@ import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
-
+ 
 import styles from './DebateProcess.module.css'
-import ChatDebate from './chat-debate/ChatDebate'
-// import { setAiStatus } from '../../../../../redux/slices/aiExerciseSlice'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setDebateAiStatus } from '../../../../../redux/slices/ai-exercises/debateSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -61,56 +63,42 @@ const DebateProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+   const progressLabel =
+    currentRound >= numberRounds
+      ? 'Диалог окончен'
+      : `Раунд ${currentRound} из ${numberRounds}`
+
   return (
     <div className={styles.screen_running}>
-      {/* Прогресс-бар*/}
-      <div className={styles.debate_header}>
-        {/* <span className={styles.debate_header_text}>{topic}</span> */}
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Дебаты окончены'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            {/* Серый фон бара */}
-            <div className={styles.progress_bar_bg}>
-              {/* Синяя заливка прогресса */}
-              <div
-                className={styles.progress_bar_fill}
-                style={{
-                  width: `${progress}%`,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+    
 
-      <ChatDebate
+       <ExerciseHeader progress={progress} progressText={progressLabel}>
+        
+      </ExerciseHeader>
+
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
       />
 
-      <div className={styles.debate_footer}>
+        {/* Единый подвал с кнопками управления */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Нажмите, чтобы <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            Нажмите, чтобы <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
-              disabled={isAiThinking}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -121,9 +109,9 @@ const DebateProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -134,14 +122,12 @@ const DebateProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDebate}
-            className={styles.debate_finish_btn}
-          >
-            Завершить и проанализировать <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDebate}>
+            <span>Завершить и проанализировать</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

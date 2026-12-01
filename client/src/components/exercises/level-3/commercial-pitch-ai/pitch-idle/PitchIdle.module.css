@@ -2,61 +2,62 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 30px 20px;
-  box-sizing: border-box;
 }
 
-/* Кнопка открытия модалки теории */
-.btn_theory {
+.idle_content {
+  flex: 1;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
-  background: rgba(0, 122, 255, 0.06);
-  border: 1px solid rgba(0, 122, 255, 0.15);
-  padding: 10px 18px;
-  border-radius: 20px;
-  color: var(--color-blue);
-  font: var(--font-m);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+  row-gap: var(--ex-content-gap, 16px);
+  padding: var(--ex-content-padding, 20px) 0;
 }
 
-.btn_theory:hover {
-  background: rgba(0, 122, 255, 0.1);
-}
-
-.btn_theory:active {
-  transform: scale(0.98);
-}
-
-.theory_icon {
-  color: var(--color-blue);
-}
-
-/* Заголовок смены задания */
-.screen_idle_title {
-  display: flex;
+.refresh_btn {
+  appearance: none;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font: var(--font-m-light);
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  margin-top: 15px;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--color-secondary);
+  color: var(--color-primary);
+  font-family: var(--font-family-upstring);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
 }
 
-.change_topic_icon {
-  cursor: pointer;
-  color: var(--color-text-secondary);
+.refresh_icon {
   transition: transform 0.3s ease;
 }
 
-.change_topic_icon:hover {
-  transform: rotate(180deg);
-  color: var(--color-blue);
+@media (hover: hover) {
+  .refresh_btn:hover {
+    background: var(--color-white);
+  }
+
+  .refresh_btn:hover .refresh_icon {
+    transform: rotate(180deg);
+  }
 }
+
+.refresh_btn:active {
+  transform: scale(0.97);
+}
+
+
+
+
+.start_btn {
+  max-width: 320px;
+}
+
 
 .idle_box {
   width: 100%;
@@ -85,36 +86,3 @@
   font-weight: 600;
 }
 
-.idle_footer {
-  width: 100%;
-  max-width: 450px;
-  margin-top: auto;
-}
-
-.btn_start {
-  width: 100%;
-  padding: 15px;
-  border-radius: 25px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-m);
-  font-weight: 600;
-  transition: transform 0.2s, background 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-}
-
-.btn_start:hover:not(:disabled) {
-  background: #0066d6;
-  transform: translateY(-1px);
-}
-
-.btn_start:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.btn_start:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}

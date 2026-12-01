@@ -1,63 +1,57 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 
 import styles from './PoemTongueIdle.module.css'
 
-const PoemTongueIdle = ({
-  onRefreshTopic,
-  onShowTheory,
-  tongueData,
-  onStart,
-}) => {
+const PoemTongueIdle = ({ onRefreshTopic, tongueData, onStart }) => {
   return (
     <div className={styles.screen_idle}>
-      {/* Кнопка теории */}
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Ознакомиться с теорией
-      </button>
-
-      {/* Заголовок с темой и возможностью обновить скороговорку */}
-      <span className={styles.screen_idle_title}>
-        {tongueData.topic}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
           onClick={onRefreshTopic}
-        />
-      </span>
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
 
-      {/* Обертка карточки сценария (центрирование через display: block и text-align: center в CSS) */}
-      <div className={styles.idle_box}>
-        {/* Вывод фокусных звуков раунда */}
-        <div className={styles.focus_sounds_container}>
-          <span className={styles.focus_label}>Фокусные звуки:</span>
-          <div className={styles.badges_list}>
-            {tongueData.focusSounds.map((sound, index) => (
-              <span key={index} className={styles.sound_badge}>
-                {sound}
-              </span>
-            ))}
+        {/* Обертка карточки сценария (центрирование через display: block и text-align: center в CSS) */}
+        <div className={styles.idle_box}>
+          {/* Вывод фокусных звуков раунда */}
+          <div className={styles.focus_sounds_container}>
+            <span className={styles.focus_label}>
+              Фокусные звуки:
+            </span>
+            <div className={styles.badges_list}>
+              {tongueData.focusSounds.map((sound, index) => (
+                <span key={index} className={styles.sound_badge}>
+                  {sound}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Целевой текст скороговорки для чтения с листа */}
-        <p className={styles.tongue_text_block}>
-          {tongueData.textToRead}
-        </p>
+          {/* Целевой текст скороговорки для чтения с листа */}
+          <p className={styles.tongue_text_block}>
+            {tongueData.textToRead}
+          </p>
+        </div>
       </div>
 
-      {/* Футер с кнопкой запуска записи */}
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!tongueData}
+          className={styles.start_btn}
         >
           Приступить
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
+
+      {/* Футер с кнопкой запуска записи */}
     </div>
   )
 }

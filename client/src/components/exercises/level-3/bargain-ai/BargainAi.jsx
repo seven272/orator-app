@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
-import styles from './BargainAi.module.css'
 
 // Подключаем сценарии для торга
 import bargainScenarios from '../../../../assets/data/exercises/level3/ai-bargain/bargainScenarios'
@@ -11,7 +10,6 @@ import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRan
 // Будущие дочерние компоненты торга
 import BargainIdle from './bargain-idle/BargainIdle'
 import BargainProcess from './bargain-process/BargainProcess'
-import BargainResult from './bargain-result/BargainResult'
 
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import {
@@ -27,14 +25,13 @@ import {
   fetchResponseBargain,
   fetchFinishBargain,
 } from '../../../../redux/slices/ai-exercises/bargainSlice'
-
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
 const TIME_ROUND = 20
 
-const BargainAi = ({ alias, isDaily }) => {
+const BargainAi = ({ alias = 'ai-bargain', isDaily }) => {
   const { startListening, stopListening, resetTranscript } =
     useSpeechSber()
   const dispatch = useDispatch()
@@ -44,12 +41,17 @@ const BargainAi = ({ alias, isDaily }) => {
   const [randomSituation, setRandomSituation] = useState(null)
   const [poolSituation, setPoolSituation] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX (Связано со слайсом bargain) ---
   const exerciseState = useSelector((state) => state.bargain)
-  const { messages, exStatus, aiStatus, currentPrice, targetPrice } =
-    exerciseState
+  const {
+    messages,
+    exStatus,
+    aiStatus,
+    currentPrice,
+    targetPrice,
+    verdict,
+  } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация темы разговора
@@ -137,54 +139,45 @@ const BargainAi = ({ alias, isDaily }) => {
   if (!randomSituation) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_bargain}>
-      <h2 className={styles.title}>Торг уместен</h2>
-      <p className={styles.descr}>
-        Используй сильные аргументы и сбей цену до максимума
-      </p>
-
-      <div className={styles.screen}>
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <BargainIdle
-            onRefreshTopic={() => handleRefreshTopic()}
-            onShowTheory={() => setShowModal(true)}
-            situationData={randomSituation}
-            onStart={handleStartExercise}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <BargainProcess
-            numberRounds={TOTAL_ROUNDS}
-            situation={randomSituation}
-            messages={messages}
-            currentPrice={currentPrice}
-            targetPrice={targetPrice}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishDialog={handleFinishDialog}
-            onAutoFinish={handleAutoSubmit}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <BargainResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Торг уместен"
+      description="Используй сильные аргументы и сбей цену до максимума"
+      alias={alias}
+    >
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <BargainIdle
+          onRefreshTopic={() => handleRefreshTopic()}
+          situationData={randomSituation}
+          onStart={handleStartExercise}
         />
-      </Modal>
-    </div>
+      )}
+
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <BargainProcess
+          numberRounds={TOTAL_ROUNDS}
+          situation={randomSituation}
+          messages={messages}
+          currentPrice={currentPrice}
+          targetPrice={targetPrice}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishDialog={handleFinishDialog}
+          onAutoFinish={handleAutoSubmit}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
-import styles from './IcebreakerProcess.module.css'
-import ChatIcebreaker from './chat-icebreaker/ChatIcebreaker'
 import { setIcebreakerAiStatus } from '../../../../../redux/slices/ai-exercises/icebreakerSlice'
-
 import { AI_STATUS } from '../../../../../constants/exercises'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
+import styles from './IcebreakerProcess.module.css'
 
 const IcebreakerProcess = ({
   numberRounds,
@@ -34,95 +36,77 @@ const IcebreakerProcess = ({
       currentRound >= numberRounds &&
       aiStatus !== AI_STATUS.FINISHED
     ) {
-      // Здесь логика завершения или переключения на экран результатов
       dispatch(setIcebreakerAiStatus(AI_STATUS.FINISHED))
     }
-  }, [currentRound, numberRounds, aiStatus])
+  }, [currentRound, numberRounds, aiStatus, dispatch])
 
   // Сброс таймера при новом раунде записи
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       setTimer(timeLimit)
     }
-  }, [aiStatus])
+  }, [aiStatus, timeLimit])
 
-  // таймер раунда
+  // Таймер раунда
   useEffect(() => {
     let interval
-    // Таймер тикает ТОЛЬКО когда идет запись
     if (aiStatus === AI_STATUS.RECORDING && timer > 0) {
       interval = setInterval(() => setTimer((prev) => prev - 1), 1000)
     }
-    // Авто-стоп по истечении времени
     if (timer === 0 && aiStatus === AI_STATUS.RECORDING) {
-      onStopRecording() // Функция, которая меняет статус на PROCESSING
+      onStopRecording()
     }
     return () => clearInterval(interval)
-  }, [aiStatus, timer])
+  }, [aiStatus, timer, onStopRecording])
+
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Диалог окончен'
+      : `Раунд ${currentRound} из ${numberRounds}`
 
   return (
     <div className={styles.screen_running}>
-      {/* Прогресс-бар*/}
-      <div className={styles.debate_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Дебаты окончены'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            {/* Серый фон бара */}
-            <div className={styles.progress_bar_bg}>
-              {/* Синяя заливка прогресса */}
-              <div
-                className={styles.progress_bar_fill}
-                style={{
-                  width: `${progress}%`,
-                }}
-              />
-            </div>
+      {/* Шапка: стандартный прогресс раундов + шкала душевности */}
+      <ExerciseHeader progress={progress} progressText={progressLabel}>
+        <div className={styles.warmth_container}>
+          <div className={styles.warmth_text}>
+            Душевность беседы {warmthProgress} из 100
+          </div>
+          <div className={styles.warmth_bar_bg}>
+            <div
+              className={styles.warmth_bar_fill}
+              style={{
+                width: `${Math.min(100, Math.max(0, Number(warmthProgress) || 0))}%`,
+              }}
+            />
           </div>
         </div>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <span>Душевность беседы {warmthProgress} из 100</span>
-            {/* Серый фон бара */}
-            <div className={styles.progress_bar_bg}>
-              {/* динамическая заливка прогресса */}
-              <div
-                className={styles.warmth_bar_fill}
-                style={{
-                  width: `${warmthProgress}%`,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      </ExerciseHeader>
 
-      <ChatIcebreaker
+      {/* Универсальный чат диалога */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
       />
 
-      <div className={styles.debate_footer}>
+      {/* Единый подвал с кнопками управления */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Нажмите, чтобы <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            Нажмите, чтобы <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -133,9 +117,9 @@ const IcebreakerProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -146,14 +130,12 @@ const IcebreakerProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDialog}
-            className={styles.debate_finish_btn}
-          >
-            Завершить и проанализировать <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Завершить и проанализировать</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

@@ -1,61 +1,65 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
-
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import styles from './NesmeyanaIdle.module.css'
 
 const NesmeyanaIdle = ({
   onRefreshTopic,
-  onShowTheory,
   situationData,
   onStart,
 }) => {
   return (
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Изучить комедийную подачу
-      </button>
-
-      <span className={styles.screen_idle_title}>
-        Сменить слушателя{' '}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
           onClick={onRefreshTopic}
-        />
-      </span>
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
 
-      <div className={styles.idle_box}>
-        <span className={styles.idle_text}> 
-          <strong>Слушатель:</strong> {situationData.character}
-        </span>
-        <span className={styles.idle_text}> 
-          <strong>Обстановка:</strong> {situationData.context}
-        </span>
-        
-        <div className={styles.joke_preview_box}>
-          <span className={styles.joke_preview_title}>Текст анекдота для чтения:</span>
-          <p className={styles.joke_preview_text}>{situationData.joke_body}</p>
-        </div>
+        <div className={styles.idle_box}>
+          <span className={styles.idle_text}>
+            <strong>Слушатель:</strong> {situationData.character}
+          </span>
+          <span className={styles.idle_text}>
+            <strong>Обстановка:</strong> {situationData.context}
+          </span>
 
-        <div className={styles.concepts_wrapper}>
-          <div className={styles.concept_item}>
-            <span className={styles.concept_label}>Фокус внимания ИИ</span>
-            <span className={styles.concept_name}>{situationData.criteria_focus}</span>
+          <div className={styles.joke_preview_box}>
+            <span className={styles.joke_preview_title}>
+              Текст анекдота для чтения:
+            </span>
+            <p className={styles.joke_preview_text}>
+              {situationData.joke_body}
+            </p>
+          </div>
+
+          <div className={styles.concepts_wrapper}>
+            <div className={styles.concept_item}>
+              <span className={styles.concept_label}>
+                Фокус внимания ИИ
+              </span>
+              <span className={styles.concept_name}>
+                {situationData.criteria_focus}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!situationData}
+          className={styles.start_btn}
         >
           Взять микрофон
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

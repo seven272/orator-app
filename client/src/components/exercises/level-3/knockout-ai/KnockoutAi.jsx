@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
-import styles from './KnockoutAi.module.css'
+
 
 // Импортируем массив комедийных сценариев
 import knockoutScenarios from '../../../../assets/data/exercises/level3/ai-knockout/knockoutScenarios'
@@ -11,8 +11,6 @@ import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRan
 // Будущие дочерние компоненты стендапа
 import KnockoutIdle from './knockout-idle/KnockoutIdle'
 import KnockoutProcess from './knockout-process/KnockoutProcess'
-import KnockoutResult from './knockout-result/KnockoutResult'
-
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import {
   SCREEN_STATUS,
@@ -27,9 +25,8 @@ import {
   fetchResponseKnockout,
   fetchFinishKnockout,
 } from '../../../../redux/slices/ai-exercises/knockoutSlice'
-
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
 const TIME_ROUND = 20
@@ -44,11 +41,10 @@ const KnockoutAi = ({ alias, isDaily }) => {
   const [randomSituation, setRandomSituation] = useState(null)
   const [poolSituation, setPoolSituation] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- REDUX СТEЙТ ---
   const exerciseState = useSelector((state) => state.knockout)
-  const { messages, exStatus, aiStatus, audienceReputation } =
+  const { messages, exStatus, aiStatus, audienceReputation, verdict } =
     exerciseState
   const isLoading = exStatus === 'loading'
 
@@ -125,17 +121,17 @@ const KnockoutAi = ({ alias, isDaily }) => {
   if (!randomSituation) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_knockout}>
-      <h2 className={styles.title}>Остроумный нокаут</h2>
-      <p className={styles.descr}>
-        Парируй подколы хеклера на сцене, используя юмор и самоиронию
-      </p>
+  
+       <ExerciseWrapper
+      title="Остроумный нокаут"
+      description="Парируй подколы хейтера на сцене, используя юмор и самоиронию"
+      alias={alias}
+    >
 
-      <div className={styles.screen}>
         {screenStatus === SCREEN_STATUS.IDLE && (
           <KnockoutIdle
             onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
+           
             situationData={randomSituation}
             onStart={handleStartExercise}
           />
@@ -155,21 +151,16 @@ const KnockoutAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <KnockoutResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
+     
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
           alias={alias}
-          onClose={() => setShowModal(false)}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
         />
-      </Modal>
-    </div>
+      )}
+    </ExerciseWrapper>
   )
 }
 

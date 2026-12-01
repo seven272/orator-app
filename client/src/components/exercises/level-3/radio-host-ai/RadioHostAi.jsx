@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './RadioHostAi.module.css'
+
 import radioHostScenarios from '../../../../assets/data/exercises/level3/ai-radio-host/radioHostScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import RadioHostIdle from './radio-host-idle/RadioHostIdle'
 import RadioHostProcess from './radio-host-process/RadioHostProcess'
-import RadioHostResult from './radio-host-result/RadioHostResult'
+
 import { useSpeechYandex } from '../../../../hooks/useSpeechYandex'
 import {
   SCREEN_STATUS,
@@ -21,8 +21,8 @@ import {
   fetchResponseRadioHost,
   fetchFinishRadioHost,
 } from '../../../../redux/slices/ai-exercises/radioHostSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 1
 const TIME_ROUND = 60
@@ -42,11 +42,10 @@ const RadioHostAi = ({ alias, isDaily }) => {
   const [randomRadio, setRandomRadio] = useState(null)
   const [poolRadio, setPoolRadio] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // Получаем текущее состояние упражнения из глобального хранилища Redux
   const exerciseState = useSelector((state) => state.radioHost)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация случайной карточки новостей из базы прямого эфира
@@ -143,58 +142,47 @@ const RadioHostAi = ({ alias, isDaily }) => {
   if (!randomRadio) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_radio_host}>
-      <h2 className={styles.title}>Радиоведущий</h2>
-      <p className={styles.descr}>
-        Проведи бодрый эфирный перерыв, импровизируя на ходу без пауз
-        и мычания
-      </p>
-
-      <div className={styles.screen}>
-        {/* ЭКРАН 1: Ожидание старта (Idle) */}
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <RadioHostIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            radioData={randomRadio}
-            onStart={handleStartRadio}
-          />
-        )}
-
-        {/* ЭКРАН 2: Прямой эфир и запись монолога (Process) */}
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <RadioHostProcess
-            numberRounds={TOTAL_ROUNDS}
-            radio={randomRadio}
-            messages={messages}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            audioBlob={audioBlob}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishRadio={handleFinishRadio}
-            onAutoFinish={handleAutoSubmit}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {/* ЭКРАН 3: Оценки программного директора и фидбек (Result) */}
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <RadioHostResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      {/* Модалка с теоретическим материалом */}
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
-          alias={alias}
-          onClose={() => setShowModal(false)}
+    <ExerciseWrapper
+      title="Радиоведущий"
+      description=" Проведи бодрый эфирный перерыв, импровизируя на ходу без пауз
+        и мычания"
+      alias={alias}
+    >
+      {/* ЭКРАН 1: Ожидание старта (Idle) */}
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <RadioHostIdle
+          onRefreshTopic={handleRefreshTopic}
+          radioData={randomRadio}
+          onStart={handleStartRadio}
         />
-      </Modal>
-    </div>
+      )}
+
+      {/* ЭКРАН 2: Прямой эфир и запись монолога (Process) */}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <RadioHostProcess
+          numberRounds={TOTAL_ROUNDS}
+          radio={randomRadio}
+          messages={messages}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          audioBlob={audioBlob}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishRadio={handleFinishRadio}
+          onAutoFinish={handleAutoSubmit}
+          isAiThinking={isLoading}
+        />
+      )}
+
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

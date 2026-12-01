@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
 
 import {
@@ -11,12 +10,10 @@ import aiDebateSnenarios from '../../../../assets/data/exercises/level3/ai-debat
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import DebateIdle from './debate-idle/DebateIdle'
 import DebateProcess from './debate-process/DebateProcess'
-import DebateResult from './debate-result/DebateResult'
-import styles from './DebateTrainerAi.module.css'
 
 // Подключаем наш новый хук Сбера для записи WAV
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
-
+import Spinner from '../../../../UI/spinner/Spinner'
 import {
   setDebateAiStatus,
   resetDebateState,
@@ -24,13 +21,13 @@ import {
   fetchSendUserResponseDebate,
   fetchFinishDebate,
 } from '../../../../redux/slices/ai-exercises/debateSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
 const TIME_ROUND = 20
 
-const DebateTrainerAi = ({ alias, isDaily }) => {
+const DebateTrainerAi = ({ alias='ai-debate', isDaily }) => {
   const { startListening, stopListening, resetTranscript } =
     useSpeechSber()
 
@@ -42,10 +39,10 @@ const DebateTrainerAi = ({ alias, isDaily }) => {
   const [userPosition, setUserPosition] = useState('')
   const [userTopic, setUserTopic] = useState('')
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
+
 
   const exerciseState = useSelector((state) => state.debate)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const {  messages, exStatus, aiStatus, verdict  } = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация темы дебатов
@@ -62,8 +59,6 @@ const DebateTrainerAi = ({ alias, isDaily }) => {
     }
   }, [dispatch])
 
-  // 💡 КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Мы полностью УДАЛИЛИ старый useEffect,
-  // который дублировал запросы и вызывал гонку условий на сервере!
 
   const handleStartDebate = () => {
     if (!userTopic || !userPosition) return
@@ -143,18 +138,17 @@ const DebateTrainerAi = ({ alias, isDaily }) => {
   if (!randomTopic) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main_debate}>
-      <h2 className={styles.title}>Дебат-клуб</h2>
-      <p className={styles.descr}>
-        {' '}
-        Докажи свою точку зрения в споре с ИИ{' '}
-      </p>
+     <ExerciseWrapper
+      title="Дебат-клуб"
+      description="Докажи свою точку зрения в споре"
+      alias={alias}
+    >
+  
 
-      <div className={styles.screen}>
+     
         {screenStatus === SCREEN_STATUS.IDLE && (
           <DebateIdle
             onRefreshTopic={() => handleRefreshTopic()}
-            onShowTheory={() => setShowModal(true)}
             topicData={randomTopic}
             userPosition={userPosition}
             onPositionSelect={setUserPosition}
@@ -177,20 +171,16 @@ const DebateTrainerAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <DebateResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent
+         {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
           alias={alias}
-          onClose={() => setShowModal(false)}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
         />
-      </Modal>
-    </div>
+      )}    
+  
+    </ExerciseWrapper>
   )
 }
 

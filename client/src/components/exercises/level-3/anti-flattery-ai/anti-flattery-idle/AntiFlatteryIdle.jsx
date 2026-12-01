@@ -1,49 +1,45 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
-
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import styles from './AntiFlatteryIdle.module.css'
 
 const AntiFlatteryIdle = ({
   onRefreshTopic,
-  onShowTheory,
   situationData,
   onStart,
 }) => {
   return (
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Изучить приемы защиты границ
-      </button>
-
-      <span className={styles.screen_idle_title}>
-        Сменить манипулятора{' '}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
           onClick={onRefreshTopic}
-        />
-      </span>
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
 
-      <div className={styles.idle_box}>
-        <span className={styles.idle_text}>
-          <strong>Ситуация:</strong> {situationData.situation}
-        </span>
-        <span className={styles.idle_text}>
-          <strong>Суть давления:</strong> {situationData.event}
-        </span>
+        <div className={styles.idle_box}>
+          <span className={styles.idle_text}>
+            <strong>Ситуация:</strong> {situationData.situation}
+          </span>
+          <span className={styles.idle_text}>
+            <strong>Суть давления:</strong> {situationData.event}
+          </span>
+        </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!situationData}
+          className={styles.start_btn}
         >
           Принять переговоры
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

@@ -1,0 +1,14 @@
+.footer {
+  width: 100%;
+  min-height: var(--ex-footer-min-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ex-btn-gap);
+  padding: var(--ex-panel-padding);
+  background: var(--ex-panel-bg);
+  border-top: var(--ex-panel-border);
+  backdrop-filter: blur(10px);
+  box-sizing: border-box;
+  margin-top: auto;
+}

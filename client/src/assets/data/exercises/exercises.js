@@ -513,7 +513,7 @@ const All_EXERCISES = {
       minLevel: 1,
       premium: true,
     },
-    // +
+    
     {
       id: 'lev3-17',
       alias: 'ai-commercial-pitch',
@@ -555,7 +555,7 @@ const All_EXERCISES = {
       minLevel: 1,
       premium: true,
     },
-    // +
+   
     {
       id: 'lev3-20',
       alias: 'ai-empathy-spark',

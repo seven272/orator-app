@@ -1,0 +1,122 @@
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--ex-btn-gap, 8px);
+  border-radius: var(--ex-btn-radius, 16px);
+  font: var(--font-m);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Стандартный размер */
+.md {
+  padding: var(--ex-btn-padding, 14px 20px);
+}
+
+/* Компактный размер для рядов кнопок и мобильных */
+.sm {
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 14px;
+  gap: 6px;
+}
+
+.full_width {
+  width: 100%;
+}
+
+/* Основная синяя кнопка */
+.primary {
+  background: var(--color-blue);
+  color: var(--color-white);
+  box-shadow: var(--ex-btn-shadow, 0 4px 12px rgba(0, 122, 255, 0.2));
+}
+
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: #0066d6;
+    transform: translateY(-1px);
+  }
+}
+
+.primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Второстепенная кнопка с обводкой */
+.outline {
+  background: var(--color-white);
+  color: var(--color-blue);
+  border: 1.5px solid var(--color-blue);
+}
+
+@media (hover: hover) {
+  .outline:hover:not(:disabled) {
+    background: rgba(0, 122, 255, 0.06);
+  }
+}
+
+.outline:active:not(:disabled) {
+  transform: scale(0.98);
+  background: rgba(0, 122, 255, 0.1);
+}
+
+.outline.active {
+  background: var(--color-blue);
+  color: var(--color-white);
+  box-shadow: var(--ex-btn-shadow, 0 4px 12px rgba(0, 122, 255, 0.2));
+}
+
+/* Текстовая кнопка без рамки */
+.ghost {
+  background: transparent;
+  color: var(--color-grey, #888888);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .ghost:hover:not(:disabled) {
+    color: var(--color-primary, #2688eb);
+    background: rgba(0, 0, 0, 0.03);
+  }
+}
+
+.ghost:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Состояние блокировки */
+.btn:disabled {
+  background: var(--color-white);
+  color: var(--color-grey);
+  border: 1px solid var(--color-grey-light, #cbd5e1);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+  opacity: 0.7;
+}
+
+.ghost:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* На узких мобильных экранах делаем даже md-кнопки чуть аккуратнее */
+@media (max-width: 450px) {
+  .md {
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+}

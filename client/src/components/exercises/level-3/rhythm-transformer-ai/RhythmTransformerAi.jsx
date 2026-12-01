@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import Spinner from '../../../../UI/spinner/Spinner'
 import { useDispatch, useSelector } from 'react-redux'
 
-import styles from './RhythmTransformerAi.module.css'
 import { transformerScenarios } from '../../../../assets/data/exercises/level3/ai-rhythm-transformer/transformerScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import RhythmTransformerIdle from './rhythm-idle/RhythmTransformerIdle'
 import RhythmTransformerProcess from './rhythm-process/RhythmTransformerProcess'
-import RhythmTransformerResult from './rhythm-result/RhythmTransformerResult'
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
-import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
+import {
+  SCREEN_STATUS,
+  AI_STATUS,
+} from '../../../../constants/exercises'
 
 import {
   setTransformerAiStatus,
@@ -19,14 +20,15 @@ import {
   fetchResponseRhythmTransformer,
   fetchFinishRhythmTransformer,
 } from '../../../../redux/slices/ai-exercises/rhythmTransformerSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 3
-const TIME_ROUND = 20 // 20 секунд на чистое прочтение скороговорки-трансформера
+const TIME_ROUND = 20
 
 const RhythmTransformerAi = ({ alias, isDaily }) => {
-  const { startListening, stopListening, resetTranscript } = useSpeechSber()
+  const { startListening, stopListening, resetTranscript } =
+    useSpeechSber()
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
@@ -34,16 +36,21 @@ const RhythmTransformerAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
-  const exerciseState = useSelector((state) => state.rhythmTransformer)
-  const { exStatus, aiStatus, articulation, currentText } = exerciseState
+  const exerciseState = useSelector(
+    (state) => state.rhythmTransformer,
+  )
+  const { exStatus, aiStatus, articulation, currentText, verdict } =
+    exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация дикционного кейса
   useEffect(() => {
-    const { selectedItem, newPool } = getRandomObjTask([], transformerScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      [],
+      transformerScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
 
@@ -78,7 +85,7 @@ const RhythmTransformerAi = ({ alias, isDaily }) => {
       dispatch(
         fetchResponseRhythmTransformer({
           audioBlob: readyBlob,
-        })
+        }),
       ).then(() => {
         resetTranscript()
       })
@@ -91,7 +98,10 @@ const RhythmTransformerAi = ({ alias, isDaily }) => {
   }
 
   const handleRefreshTopic = () => {
-    const { selectedItem, newPool } = getRandomObjTask(poolScenarios, transformerScenarios)
+    const { selectedItem, newPool } = getRandomObjTask(
+      poolScenarios,
+      transformerScenarios,
+    )
     setRandomScenario(selectedItem)
     setPoolScenarios(newPool)
     dispatch(resetTransformerState())
@@ -110,47 +120,43 @@ const RhythmTransformerAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return (
-    <div className={styles.main}>
-      <h2 className={styles.title}>ИИ-Метроном</h2>
-      <p className={styles.descr}>Прокачай артикуляцию на скороговорках, усложняющихся в реальном времени</p>
+    <ExerciseWrapper
+      title="ИИ-Метроном"
+      description="Прокачай артикуляцию на скороговорках, усложняющихся в реальном времени"
+      alias={alias}
+    >
+      {screenStatus === SCREEN_STATUS.IDLE && (
+        <RhythmTransformerIdle
+          onRefreshTopic={handleRefreshTopic}
+          situationData={randomScenario}
+          onStart={handleStartExercise}
+        />
+      )}
 
-      <div className={styles.screen}>
-        {screenStatus === SCREEN_STATUS.IDLE && (
-          <RhythmTransformerIdle
-            onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
-            situationData={randomScenario}
-            onStart={handleStartExercise}
-          />
-        )}
+      {screenStatus === SCREEN_STATUS.RUNNING && (
+        <RhythmTransformerProcess
+          numberRounds={TOTAL_ROUNDS}
+          scenario={randomScenario}
+          currentText={currentText}
+          articulationProgress={articulation}
+          timeLimit={TIME_ROUND}
+          aiStatus={aiStatus}
+          onStopRecording={handleStopRecording}
+          onStartRecording={handleStartRecording}
+          onFinishDialog={handleFinishDialog}
+          isAiThinking={isLoading}
+        />
+      )}
 
-        {screenStatus === SCREEN_STATUS.RUNNING && (
-          <RhythmTransformerProcess
-            numberRounds={TOTAL_ROUNDS}
-            scenario={randomScenario}
-            currentText={currentText}
-            articulationProgress={articulation}
-            timeLimit={TIME_ROUND}
-            aiStatus={aiStatus}
-            onStopRecording={handleStopRecording}
-            onStartRecording={handleStartRecording}
-            onFinishDialog={handleFinishDialog}
-            isAiThinking={isLoading}
-          />
-        )}
-
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <RhythmTransformerResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
-
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+      {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
+    </ExerciseWrapper>
   )
 }
 

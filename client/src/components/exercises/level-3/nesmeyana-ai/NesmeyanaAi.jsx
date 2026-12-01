@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import Spinner from '../../../../UI/spinner/Spinner'
-import styles from './NesmeyanaAi.module.css'
 import { nesmeyanaScenarios } from '../../../../assets/data/exercises/level3/ai-nesmeyana/nesmeyanaScenarios'
 import { getRandomObjTask } from '../../../../assets/data/exercises/utils/getRandomObjTask'
 import NesmeyanaIdle from './nesmeyana-idle/NesmeyanaIdle'
 import NesmeyanaProcess from './nesmeyana-process/NesmeyanaProcess'
-import NesmeyanaResult from './nesmeyana-result/NesmeyanaResult'
+
 import { useSpeechSber } from '../../../../hooks/useSpeechSber'
 import { SCREEN_STATUS, AI_STATUS } from '../../../../constants/exercises'
 
@@ -19,12 +18,11 @@ import {
   fetchResponseNesmeyana,
   fetchFinishNesmeyana,
 } from '../../../../redux/slices/ai-exercises/nesmeyanaSlice'
-import TheoryContent from '../../../theory-content/TheoryContent'
-import Modal from '../../../../UI/modal/Modal'
+import ExerciseWrapper from '../../../exercise-wrapper-ai/ExerciseWrapper'
+import ExerciseResult from '../../../exercise-wrapper-ai/exercise-result/ExerciseResult'
 
 const TOTAL_ROUNDS = 1 
-const TIME_ROUND = 45 // 45 секунд на выразительное чтение анекдота
-
+const TIME_ROUND = 45 
 const NesmeyanaAi = ({ alias, isDaily }) => {
   const { startListening, stopListening, resetTranscript } = useSpeechSber()
   const dispatch = useDispatch()
@@ -34,11 +32,10 @@ const NesmeyanaAi = ({ alias, isDaily }) => {
   const [randomScenario, setRandomScenario] = useState(null)
   const [poolScenarios, setPoolScenarios] = useState([])
   const [screenStatus, setScreenStatus] = useState(SCREEN_STATUS.IDLE)
-  const [showModal, setShowModal] = useState(false)
 
   // --- СОСТОЯНИЕ ИЗ REDUX ---
   const exerciseState = useSelector((state) => state.nesmeyana)
-  const { messages, exStatus, aiStatus } = exerciseState
+  const { messages, exStatus, aiStatus, verdict} = exerciseState
   const isLoading = exStatus === 'loading'
 
   // Инициализация случайного хмурого слушателя
@@ -110,15 +107,16 @@ const NesmeyanaAi = ({ alias, isDaily }) => {
   if (!randomScenario) return <Spinner centered={true} />
 
   return ( 
-    <div className={styles.main}>
-      <h2 className={styles.title}>Несмеяна</h2>
-      <p className={styles.descr}>Расскажи анекдот так, чтобы растопить лед самого хмурого и неулыбаемого слушателя</p>
-
-      <div className={styles.screen}>
+    
+    <ExerciseWrapper
+      title="Несмеяна"
+      description="Расскажи анекдот так, чтобы растопить лед самого хмурого и неулыбаемого слушателя"
+      alias={alias}
+    >
+    
         {screenStatus === SCREEN_STATUS.IDLE && (
           <NesmeyanaIdle
             onRefreshTopic={handleRefreshTopic}
-            onShowTheory={() => setShowModal(true)}
             situationData={randomScenario}
             onStart={handleStartExercise}
           />
@@ -138,18 +136,16 @@ const NesmeyanaAi = ({ alias, isDaily }) => {
           />
         )}
 
-        {screenStatus === SCREEN_STATUS.FINISHED && (
-          <NesmeyanaResult
-            onCloseExercise={handleCloseExercise}
-            onRestartExercise={handleRestartExercise}
-          />
-        )}
-      </div>
+         {screenStatus === SCREEN_STATUS.FINISHED && (
+        <ExerciseResult
+          verdict={verdict}
+          alias={alias}
+          onCloseExercise={handleCloseExercise}
+          onRestartExercise={handleRestartExercise}
+        />
+      )}
 
-      <Modal active={showModal} onClose={() => setShowModal(false)}>
-        <TheoryContent alias={alias} onClose={() => setShowModal(false)} />
-      </Modal>
-    </div>
+   </ExerciseWrapper>
   )
 }
 

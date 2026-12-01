@@ -1,30 +1,24 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
-
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import styles from './AssociationMasterIdle.module.css'
 
 const AssociationMasterIdle = ({
   onRefreshTopic,
-  onShowTheory,
   situationData,
   onStart,
 }) => {
   return (
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Изучить теорию мостов
-      </button>
-
-      <span className={styles.screen_idle_title}>
-        Сменить понятия{' '}
-        <GrUpdate
-          size={15}
-          className={styles.change_topic_icon}
-          onClick={onRefreshTopic}
-        />
-      </span>
+      <div className={styles.idle_content}>
+            <button
+              type="button"
+              className={styles.refresh_btn}
+              onClick={onRefreshTopic}
+            >
+              <GrUpdate size={13} className={styles.refresh_icon} />
+              <span>Сменить задание</span>
+            </button>
 
       <div className={styles.idle_box}>
         <span className={styles.idle_text}>
@@ -43,16 +37,18 @@ const AssociationMasterIdle = ({
           </div>
         </div>
       </div>
+       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+         <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!situationData}
+          className={styles.start_btn}
         >
           Построить мост
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }

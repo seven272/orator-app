@@ -2,38 +2,18 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 30px 24px;
 }
 
-.btn_theory {
+.idle_content {
+  flex: 1;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
-  background: rgba(0, 122, 255, 0.06);
-  border: 1px solid rgba(0, 122, 255, 0.15);
-  padding: 10px 18px;
-  border-radius: 20px;
-  color: var(--color-blue);
-  font: var(--font-m);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+  row-gap: var(--ex-content-gap, 16px);
+  padding: var(--ex-content-padding, 20px) 0;
 }
 
-.btn_theory:hover {
-  background: rgba(0, 122, 255, 0.1);
-}
-
-.btn_theory:active {
-  transform: scale(0.98);
-}
-
-.theory_icon {
-  color: var(--color-blue);
-}
 
 .idle_box {
   width: 100%;
@@ -119,33 +99,3 @@
   max-width: 480px;
 }
 
-.btn_start {
-  width: 100%;
-  padding: 15px;
-  border-radius: 25px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-m);
-  font-weight: 600;
-  font-size: 15px;
-  transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
-  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.2);
-}
-
-.btn_start:hover:not(:disabled) {
-  background: #0066d6;
-  box-shadow: 0 6px 20px rgba(0, 122, 255, 0.3);
-}
-
-.btn_start:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn_start:disabled {
-  background: #cbd5e1;
-  color: #94a3b8;
-  cursor: not-allowed;
-  box-shadow: none;
-}

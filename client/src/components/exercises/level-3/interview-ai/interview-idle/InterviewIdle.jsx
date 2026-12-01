@@ -1,44 +1,46 @@
-import React from 'react'
-import { Icon20InfoCircleOutline } from '@vkontakte/icons'
 import { GrUpdate } from 'react-icons/gr'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 
 import styles from './InterviewIdle.module.css'
 
 const InterviewIdle = ({
   onRefreshTopic,
-  onShowTheory,
   interviewData,
   onStart,
 }) => {
   return (
     <div className={styles.screen_idle}>
-      <button className={styles.btn_theory} onClick={onShowTheory}>
-        <Icon20InfoCircleOutline className={styles.theory_icon} />
-        Ознакомиться с теорией
-      </button>
-      <span className={styles.screen_idle_title}>{interviewData.topic}   <GrUpdate
-            size={15}
-            className={styles.change_topic_icon}
-            onClick={onRefreshTopic}
-          /></span>
-      <div className={styles.idle_box}>
-        <span className={styles.idle_text}>
-          <strong>Ваша роль:</strong> {interviewData.role}
-        </span>
-        <span className={styles.idle_text}>
-         {interviewData.context}
-        </span>
+      <div className={styles.idle_content}>
+        <button
+          type="button"
+          className={styles.refresh_btn}
+          onClick={onRefreshTopic}
+        >
+          <GrUpdate size={13} className={styles.refresh_icon} />
+          <span>Сменить задание</span>
+        </button>
+
+        <div className={styles.idle_box}>
+          <span className={styles.idle_text}>
+            <strong>Ваша роль:</strong> {interviewData.role}
+          </span>
+          <span className={styles.idle_text}>
+            {interviewData.context}
+          </span>
+        </div>
       </div>
 
-      <div className={styles.idle_footer}>
-        <button
-          className={styles.btn_start}
+      <ExerciseFooter>
+        <ExerciseButton
+          variant="primary"
           onClick={onStart}
           disabled={!interviewData}
+          className={styles.start_btn}
         >
           Начать интервью
-        </button>
-      </div>
+        </ExerciseButton>
+      </ExerciseFooter>
     </div>
   )
 }
