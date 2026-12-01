@@ -1,11 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa'
 
 import styles from './RandomWordProcess.module.css'
-import ChatRandomWord from './chat-random-word/ChatRandomWord'
-
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
 const RandomWordProcess = ({
@@ -30,7 +32,7 @@ const RandomWordProcess = ({
   ).length
   const progress = (currentRound / numberRounds) * 100
 
-  // ИСПРАВЛЕНИЕ 1: Безопасное выделение и очистка памяти без замыканий стейта
+  // Безопасное выделение и очистка памяти при работе с локальными URL аудиофайлов
   useEffect(() => {
     let generatedUrl = null
 
@@ -41,7 +43,7 @@ const RandomWordProcess = ({
 
     return () => {
       if (generatedUrl) {
-        URL.revokeObjectURL(generatedUrl) // Удаляем строго ту ссылку, которую создали в этом цикле
+        URL.revokeObjectURL(generatedUrl)
       }
     }
   }, [audioBlob])
@@ -60,11 +62,11 @@ const RandomWordProcess = ({
     }
   }, [currentRound, numberRounds, aiStatus, userMessagesCount])
 
-  // ИСПРАВЛЕНИЕ 2: Экстренная остановка играющего плеера при старте новой записи
+  // Экстренная остановка играющего плеера при старте новой записи
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       if (audioRef.current) {
-        audioRef.current.pause() // Принудительно тушим звук в фоне
+        audioRef.current.pause()
         audioRef.current.currentTime = 0
       }
       setTimer(timeLimit)
@@ -98,64 +100,50 @@ const RandomWordProcess = ({
     }
   }
 
-  const handleAudioEnded = () => {
-    setIsPlaying(false)
-  }
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Упражнение окончено'
+      : `Раунд ${currentRound} из ${numberRounds}`
 
   return (
     <div className={styles.screen_running}>
-      {/* ИСПРАВЛЕНИЕ 3: Нативный тег аудио для физического воспроизведения звука */}
       {audioUrl && (
         <audio
           ref={audioRef}
           src={audioUrl}
-          onEnded={handleAudioEnded}
+          onEnded={() => setIsPlaying(false)}
           style={{ display: 'none' }}
         />
       )}
 
-      {/* Прогресс-бар */}
-      <div className={styles.debate_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Упражнение окончено'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Единая шапка прогресса */}
+      <ExerciseHeader progress={progress} progressText={progressLabel} />
 
-      <ChatRandomWord
+      {/* Универсальный чат */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
       />
 
-      <div className={styles.debate_footer}>
+      {/* Единый подвал с адаптивными кнопками */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Нажмите, чтобы <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Нажмите, чтобы</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -166,9 +154,9 @@ const RandomWordProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -181,28 +169,39 @@ const RandomWordProcess = ({
         {aiStatus === AI_STATUS.FINISHED && (
           <div className={styles.finished_actions_group}>
             {audioUrl && (
-              <button
+              <ExerciseButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={isPlaying}
                 onClick={togglePlayAudio}
-                className={`${styles.listen_btn} ${isPlaying ? styles.listen_active : ''}`}
+                className={styles.listen_btn}
               >
-                {isPlaying ? (
-                  <FaPause size={16} />
-                ) : (
-                  <FaPlay size={16} />
-                )}
-                <span>{isPlaying ? 'Пауза' : 'Слушать речь'}</span>
-              </button>
+                {isPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
+                <span>
+                  {isPlaying ? (
+                    'Пауза'
+                  ) : (
+                    <>
+                      Слушать<span className={styles.hide_mobile}> речь</span>
+                    </>
+                  )}
+                </span>
+              </ExerciseButton>
             )}
 
-            <button
+            <ExerciseButton
+              variant="primary"
+              size="sm"
               onClick={onFinishScenario}
-              className={styles.debate_finish_btn}
+              className={styles.finish_btn}
             >
-              Анализ ИИ <TbScoreboard size={22} />
-            </button>
+              <span>Анализ ИИ</span>
+              <TbScoreboard size={19} />
+            </ExerciseButton>
           </div>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

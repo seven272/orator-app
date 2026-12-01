@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
-import { FaStopCircle } from 'react-icons/fa'
+import { FaStopCircle } from 'react-icons/fa' 
 import { useDispatch } from 'react-redux'
 
 import { setIcebreakerAiStatus } from '../../../../../redux/slices/ai-exercises/icebreakerSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
+
 import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
 import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
 import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
 import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
+
 import styles from './IcebreakerProcess.module.css'
 
 const IcebreakerProcess = ({

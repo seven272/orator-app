@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './KnockoutProcess.module.css'
-import ChatKnockout from './chat-knockout/ChatKnockout'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setKnockoutAiStatus } from '../../../../../redux/slices/ai-exercises/knockoutSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -29,11 +32,13 @@ const KnockoutProcess = ({
   const currentRound = userMessagesCount
   const roundProgress = (currentRound / numberRounds) * 100
 
-  // Числовое значение шкалы репутации
-  const safeReputation = Number(audienceReputation) ?? 50
+  // Числовое значение шкалы репутации (защита от NaN, если придет undefined)
+  const parsedReputation = Number(audienceReputation)
+  const safeReputation = Number.isFinite(parsedReputation)
+    ? parsedReputation
+    : 50
 
   useEffect(() => {
-    // Игра завершается, если раунды исчерпаны и ИИ замолчал
     if (currentRound >= numberRounds && aiStatus === AI_STATUS.IDLE) {
       dispatch(setKnockoutAiStatus(AI_STATUS.FINISHED))
     }
@@ -58,64 +63,59 @@ const KnockoutProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Выступление окончено'
+      : `Реплика ${currentRound + 1} из ${numberRounds}`
+
   return (
     <div className={styles.screen_running}>
-      {/* Шапка с прогресс-барами */}
-      <div className={styles.debate_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Выступление окончено'
-                : `Реплика ${currentRound + 1} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${roundProgress}%` }}
-              />
-            </div>
+      {/* Шапка: прогресс реплик + шкала одобрения зала */}
+      <ExerciseHeader progress={roundProgress} progressText={progressLabel}>
+        <div className={styles.reputation_container}>
+          <div className={styles.reputation_text}>
+            Одобрение зала: {safeReputation}%
+          </div>
+          <div className={styles.reputation_bar_bg}>
+            <div
+              className={styles.reputation_bar_fill}
+              style={{
+                width: `${Math.min(100, Math.max(0, safeReputation))}%`,
+              }}
+            />
           </div>
         </div>
+      </ExerciseHeader>
 
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <span>Одобрение зала: {safeReputation}%</span>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.reputation_bar_fill}
-                style={{ width: `${safeReputation}%` }}
-              />
-            </div>
-          </div> 
-        </div>
-      </div>
-
-      {/* Чат-интерфейс */}
-      <ChatKnockout
+      {/* Универсальный чат диалога с кастомными статусами */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Зал переваривает шутку...',
+          [AI_STATUS.AI_THINKING]: 'Оппонент готовит ответный подкол...',
+        }}
       />
 
-      {/* Футер управления записью */}
-      <div className={styles.debate_footer}>
+      {/* Единый подвал управления записью */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Выдать панчлайн (запись) <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Выдать панчлайн (запись)</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -126,9 +126,9 @@ const KnockoutProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -139,14 +139,12 @@ const KnockoutProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDialog}
-            className={styles.debate_finish_btn}
-          >
-            Узнать вердикт продюсера <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Узнать вердикт продюсера</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

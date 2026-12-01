@@ -5,47 +5,30 @@
   flex-direction: column;
 }
 
-/* Абстрактная верхняя панель прогресса */
-.header {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 20px;
-  background: rgba(255, 255, 255, 0.5);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  backdrop-filter: blur(10px);
-}
-
-.progress_container {
+/* Вторая шкала в шапке: четкость артикуляции */
+.articulation_container {
   width: 100%;
   padding: 0 10px;
+  margin-top: 8px;
+  box-sizing: border-box;
 }
 
-.progress_text {
+.articulation_text {
   font: var(--font-m-light);
   font-size: 12px;
   color: var(--color-text-secondary);
-  margin-top: 4px;
+  margin-bottom: 6px;
 }
 
-/* Универсальные прогресс-бары */
-.bar_bg {
+.articulation_bar_bg {
   width: 100%;
   height: 6px;
   background: #e6f0ff;
   border-radius: 10px;
-  margin-top: 4px;
+  overflow: hidden;
 }
 
-.bar_fill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 10px;
-  transition: width 0.5s ease;
-}
-
-/* Кастомное цветовое наполнение для шкалы артикуляции (градиент от ярко-фиолетового к бирюзовому) */
+/* Кастомное цветовое наполнение для шкалы артикуляции */
 .articulation_bar_fill {
   height: 100%;
   background: linear-gradient(90deg, #a855f7 0%, #06b6d4 100%);
@@ -61,7 +44,11 @@
   gap: 6px;
   padding: 12px 16px;
   margin: 10px 15px 5px 15px;
-  background: linear-gradient(135deg, rgba(243, 232, 255, 0.6) 0%, rgba(243, 244, 246, 0.5) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(243, 232, 255, 0.6) 0%,
+    rgba(243, 244, 246, 0.5) 100%
+  );
   border: 1px solid rgba(168, 85, 247, 0.25);
   border-radius: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.01);
@@ -109,7 +96,10 @@
   border: 2px solid rgba(0, 0, 0, 0.04);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.02);
   text-align: center;
-  transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s,
+    transform 0.3s;
 }
 
 /* Подсветка карточки ярким фиолетовым неоном во время активной записи звука */
@@ -120,50 +110,12 @@
 }
 
 .speech_text_to_read {
-  font-family: 'Onest', sans-serif;
+  font-family: var(--font-family-subtitle);
   font-size: 18px;
-  font-weight: 600;
   line-height: 1.6;
   color: var(--color-text-dark);
   margin: 0;
   letter-spacing: 0.3px;
-}
-
-/* --- УНИВЕРСАЛЬНЫЙ НИЖНИЙ ФУТЕР КОНТРОЛЯ ЗАПИСИ --- */
-.footer {
-  display: flex;
-  padding: 15px 20px;
-  background: rgba(255, 255, 255, 0.5);
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  min-height: 80px; /* Фиксированная высота предотвращает скачки экрана */
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(10px);
-}
-
-/* Интерактивные кнопки управления */
-.record_btn,
-.finish_btn {
-  width: 100%;
-  padding: 14px;
-  border-radius: 25px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  column-gap: 5px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-m);
-  font-weight: 600;
-  transition: transform 0.2s, background 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-}
-
-.record_btn:hover {
-  background: #0066d6;
-  transform: translateY(-1px);
 }
 
 /* Обертка для идущей аудиозаписи */
@@ -265,11 +217,21 @@
 }
 
 @keyframes blink {
-  0%, 80%, 100% { opacity: 0.2; }
-  40% { opacity: 1; }
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

@@ -5,7 +5,10 @@ import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './PitchProcess.module.css'
-import ChatPitch from './chat-pitch/ChatPitch' 
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setPitchAiStatus } from '../../../../../redux/slices/ai-exercises/commercialPitchSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -23,13 +26,18 @@ const PitchProcess = ({
   const dispatch = useDispatch()
   const [timer, setTimer] = useState(timeLimit)
 
-  const userMessagesCount = messages.filter((msg) => msg.role === 'user').length
+  const userMessagesCount = messages.filter(
+    (msg) => msg.role === 'user',
+  ).length
   const currentRound = userMessagesCount
   const progress = (currentRound / numberRounds) * 100
 
   // Проверка завершения всех раундов питча
   useEffect(() => {
-    if (currentRound >= numberRounds && aiStatus !== AI_STATUS.FINISHED) {
+    if (
+      currentRound >= numberRounds &&
+      aiStatus !== AI_STATUS.FINISHED
+    ) {
       dispatch(setPitchAiStatus(AI_STATUS.FINISHED))
     }
   }, [currentRound, numberRounds, aiStatus, dispatch])
@@ -53,64 +61,59 @@ const PitchProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Питч окончен'
+      : `Защита стартапа: вопрос ${currentRound + 1} из ${numberRounds}`
+
   return (
     <div className={styles.screen_running}>
-      {/* Шапка прогресса и интереса инвестора */}
-      <div className={styles.header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Питч окончен'
-                : `Защита стартапа: вопрос ${currentRound + 1} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+      {/* Шапка: прогресс раундов + шкала интереса инвестора */}
+      <ExerciseHeader progress={progress} progressText={progressLabel}>
+        <div className={styles.interest_container}>
+          <div className={styles.interest_text}>
+            Интерес Эдуарда: {interestProgress} из 100
+          </div>
+          <div className={styles.interest_bar_bg}>
+            <div
+              className={styles.interest_bar_fill}
+              style={{
+                width: `${Math.min(100, Math.max(0, Number(interestProgress) || 0))}%`,
+              }}
+            />
           </div>
         </div>
+      </ExerciseHeader>
 
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <span>Интерес Эдуарда: {interestProgress} из 100</span>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.value_bar_fill}
-                style={{ width: `${interestProgress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Оболочка чат-диалога */}
-      <ChatPitch
+      {/* Универсальный чат диалога с кастомными статусами */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Анализируем маркетинг...',
+          [AI_STATUS.AI_THINKING]: 'Эдуард считает будущую прибыль...',
+        }}
       />
 
-      {/* Панель управления действиями пользователя */}
-      <div className={styles.footer}>
+      {/* Единый подвал управления */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Питчить стартап <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Питчить стартап</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -121,9 +124,9 @@ const PitchProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -134,14 +137,12 @@ const PitchProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDialog}
-            className={styles.finish_btn}
-          >
-            Выслушать решение инвестора <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Выслушать решение инвестора</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

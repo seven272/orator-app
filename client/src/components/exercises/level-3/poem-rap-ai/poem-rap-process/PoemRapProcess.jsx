@@ -1,10 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
-import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa' // Добавили иконки плеера
+import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa'
 
 import styles from './PoemRapProcess.module.css'
-import ChatPoemRap from './chat-poem-rap/ChatPoemRap' 
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
 const PoemRapProcess = ({
@@ -13,7 +16,7 @@ const PoemRapProcess = ({
   messages,
   timeLimit,
   aiStatus,
-  audioBlob, // Принимаем записанный аудио-файл из родительского хука
+  audioBlob,
   onStopRecording,
   onStartRecording,
   onFinishRap,
@@ -25,8 +28,9 @@ const PoemRapProcess = ({
   const [isPlaying, setIsPlaying] = useState(false)
   const audioRef = useRef(null)
 
-  // Вычисляем количество реплик пользователя в истории чата
-  const userMessagesCount = messages.filter((msg) => msg.role === 'user').length
+  const userMessagesCount = messages.filter(
+    (msg) => msg.role === 'user',
+  ).length
   const progress = (currentRound / numberRounds) * 100
 
   // Безопасное выделение и очистка памяти при работе с локальными URL аудиофайлов
@@ -40,7 +44,7 @@ const PoemRapProcess = ({
 
     return () => {
       if (generatedUrl) {
-        URL.revokeObjectURL(generatedUrl) // Удаляем ссылку строго из текущего цикла рендера
+        URL.revokeObjectURL(generatedUrl)
       }
     }
   }, [audioBlob])
@@ -53,7 +57,7 @@ const PoemRapProcess = ({
     }
   }, [currentRound, numberRounds, aiStatus, userMessagesCount])
 
-  // Сброс таймера и принудительное тушение звука при старте новой записи, чтобы старый трек не мешал в фоне
+  // Сброс таймера и остановка звука при старте новой записи
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       if (audioRef.current) {
@@ -91,42 +95,26 @@ const PoemRapProcess = ({
     }
   }
 
-  const handleAudioEnded = () => {
-    setIsPlaying(false)
-  }
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Читка трека завершена'
+      : `Раунд ${currentRound} из ${numberRounds}`
 
   return (
     <div className={styles.screen_running}>
-      {/* Нативный скрытый элемент воспроизведения речи */}
       {audioUrl && (
-        <audio 
-          ref={audioRef} 
-          src={audioUrl} 
-          onEnded={handleAudioEnded} 
-          style={{ display: 'none' }} 
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onEnded={() => setIsPlaying(false)}
+          style={{ display: 'none' }}
         />
       )}
 
-      {/* Шапка сессии с универсальным неймингом и прогресс-баром */}
-      <div className={styles.session_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Читка трека завершена'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Единая шапка прогресса */}
+      <ExerciseHeader progress={progress} progressText={progressLabel} />
 
-      {/* Карточка подсказки текста, которая всегда на виду во время исполнения рэпа */}
+      {/* Карточка подсказки текста */}
       <div className={styles.prompt_card}>
         <span className={styles.prompt_label}>
           Зачитай этот стих как рэп-трек:
@@ -141,35 +129,48 @@ const PoemRapProcess = ({
         </div>
       </div>
 
-      {/* Уникальный лог распознавания речи для рэп-тренажера */}
-      <ChatPoemRap
+      {/* Универсальный чат с кастомными статусами */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Сканирование ритма и флоу...',
+          [AI_STATUS.AI_THINKING]: 'ИИ-Продюсер сводит дорожки...',
+        }}
       />
 
-      {/* Подвал сессии с кнопками управления статусами записи */}
-      <div className={styles.session_footer}>
+      {/* Единый подвал с кнопками управления */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button onClick={onStartRecording} className={styles.record_full_btn}>
-            Врубить бит и зачитать <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Врубить бит и зачитать</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
-            <button onClick={onStopRecording} className={styles.stop_btn}>
+            <button
+              type="button"
+              onClick={onStopRecording}
+              className={styles.stop_btn}
+              aria-label="Остановить запись"
+            >
               <FaStopCircle size={45} />
             </button>
           </div>
         )}
 
-        {(aiStatus === AI_STATUS.PROCESSING || aiStatus === AI_STATUS.AI_THINKING) && (
+        {(aiStatus === AI_STATUS.PROCESSING ||
+          aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span><span></span><span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -179,25 +180,42 @@ const PoemRapProcess = ({
           </div>
         )}
 
-        {/* Обновленный финал раунда: двухкнопочная группа плеера и завершения */}
         {aiStatus === AI_STATUS.FINISHED && (
           <div className={styles.finished_actions_group}>
             {audioUrl && (
-              <button 
-                onClick={togglePlayAudio} 
-                className={`${styles.listen_btn} ${isPlaying ? styles.listen_active : ''}`}
+              <ExerciseButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={isPlaying}
+                onClick={togglePlayAudio}
+                className={styles.listen_btn}
               >
-                {isPlaying ? <FaPause size={16} /> : <FaPlay size={16} />}
-                <span>{isPlaying ? 'Пауза' : 'Слушать читку'}</span>
-              </button>
+                {isPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
+                <span>
+                  {isPlaying ? (
+                    'Пауза'
+                  ) : (
+                    <>
+                      Слушать<span className={styles.hide_mobile}> читку</span>
+                    </>
+                  )}
+                </span>
+              </ExerciseButton>
             )}
-            
-            <button onClick={onFinishRap} className={styles.session_finish_btn}>
-              Анализ ИИ <TbScoreboard size={22} />
-            </button>
+
+            <ExerciseButton
+              variant="primary"
+              size="sm"
+              onClick={onFinishRap}
+              className={styles.finish_btn}
+            >
+              <span>Анализ ИИ</span>
+              <TbScoreboard size={19} />
+            </ExerciseButton>
           </div>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

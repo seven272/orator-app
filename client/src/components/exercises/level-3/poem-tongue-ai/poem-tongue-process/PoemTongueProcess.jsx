@@ -1,10 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
-import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa' // Добавили иконки плеера
+import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa'
 
 import styles from './PoemTongueProcess.module.css'
-import ChatPoemTongue from './chat-poem-tongue/ChatPoemTongue' 
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
 const PoemTongueProcess = ({
@@ -13,7 +16,7 @@ const PoemTongueProcess = ({
   messages,
   timeLimit,
   aiStatus,
-  audioBlob, // Принимаем записанный аудио-файл из родительского хука
+  audioBlob,
   onStopRecording,
   onStartRecording,
   onFinishTongue,
@@ -25,8 +28,9 @@ const PoemTongueProcess = ({
   const [isPlaying, setIsPlaying] = useState(false)
   const audioRef = useRef(null)
 
-  // Считаем количество ответов пользователя в истории
-  const userMessagesCount = messages.filter((msg) => msg.role === 'user').length
+  const userMessagesCount = messages.filter(
+    (msg) => msg.role === 'user',
+  ).length
   const progress = (currentRound / numberRounds) * 100
 
   // Безопасное выделение и очистка памяти при работе с локальными URL аудиофайлов
@@ -40,7 +44,7 @@ const PoemTongueProcess = ({
 
     return () => {
       if (generatedUrl) {
-        URL.revokeObjectURL(generatedUrl) // Удаляем ссылку строго из текущего цикла рендера
+        URL.revokeObjectURL(generatedUrl)
       }
     }
   }, [audioBlob])
@@ -53,7 +57,7 @@ const PoemTongueProcess = ({
     }
   }, [currentRound, numberRounds, aiStatus, userMessagesCount])
 
-  // Перезапуск таймера и принудительное тушение звука при старте записи нового дубля
+  // Перезапуск таймера и остановка звука при старте записи нового дубля
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       if (audioRef.current) {
@@ -91,81 +95,80 @@ const PoemTongueProcess = ({
     }
   }
 
-  const handleAudioEnded = () => {
-    setIsPlaying(false)
-  }
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Чтение завершено'
+      : `Раунд ${currentRound} из ${numberRounds}`
 
   return (
     <div className={styles.screen_running}>
-      {/* Нативный скрытый элемент воспроизведения речи */}
       {audioUrl && (
-        <audio 
-          ref={audioRef} 
-          src={audioUrl} 
-          onEnded={handleAudioEnded} 
-          style={{ display: 'none' }} 
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onEnded={() => setIsPlaying(false)}
+          style={{ display: 'none' }}
         />
       )}
 
-      {/* Шапка с прогресс-баром раунда */}
-      <div className={styles.session_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Чтение завершено'
-                : `Раунд ${currentRound} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Единая шапка прогресса */}
+      <ExerciseHeader progress={progress} progressText={progressLabel} />
 
-      {/* Текст-подсказка, который ВСЕГДА перед глазами во время чтения */}
+      {/* Текст-подсказка со скороговоркой и целевыми звуками */}
       <div className={styles.prompt_card}>
         <span className={styles.prompt_label}>Читайте четко с листа:</span>
         <p className={styles.prompt_text}>{tongue.textToRead}</p>
         <div className={styles.mini_badges}>
           {tongue.focusSounds.map((sound, i) => (
-            <span key={i} className={styles.mini_badge}>🎯 {sound}</span>
+            <span key={i} className={styles.mini_badge}>
+              🎯 {sound}
+            </span>
           ))}
         </div>
       </div>
 
-      {/* Лента транскрипта */}
-      <ChatPoemTongue
+      {/* Универсальный чат транскрипта с кастомными статусами */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Анализ артикуляции...',
+          [AI_STATUS.AI_THINKING]: 'Логопед-ИИ пишет вердикт...',
+        }}
       />
 
-      {/* Подвал с кнопками управления записью на основе AI_STATUS */}
-      <div className={styles.session_footer}>
+      {/* Единый подвал управления */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button onClick={onStartRecording} className={styles.record_full_btn}>
-            Нажмите и читайте <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Нажмите и читайте</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
-            <button onClick={onStopRecording} className={styles.stop_btn}>
+            <button
+              type="button"
+              onClick={onStopRecording}
+              className={styles.stop_btn}
+              aria-label="Остановить запись"
+            >
               <FaStopCircle size={45} />
             </button>
           </div>
         )}
 
-        {(aiStatus === AI_STATUS.PROCESSING || aiStatus === AI_STATUS.AI_THINKING) && (
+        {(aiStatus === AI_STATUS.PROCESSING ||
+          aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span><span></span><span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -175,25 +178,42 @@ const PoemTongueProcess = ({
           </div>
         )}
 
-        {/* Обновленный финал: двухкнопочная группа плеера и завершения */}
         {aiStatus === AI_STATUS.FINISHED && (
           <div className={styles.finished_actions_group}>
             {audioUrl && (
-              <button 
-                onClick={togglePlayAudio} 
-                className={`${styles.listen_btn} ${isPlaying ? styles.listen_active : ''}`}
+              <ExerciseButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={isPlaying}
+                onClick={togglePlayAudio}
+                className={styles.listen_btn}
               >
-                {isPlaying ? <FaPause size={16} /> : <FaPlay size={16} />}
-                <span>{isPlaying ? 'Пауза' : 'Слушать запись'}</span>
-              </button>
+                {isPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
+                <span>
+                  {isPlaying ? (
+                    'Пауза'
+                  ) : (
+                    <>
+                      Слушать<span className={styles.hide_mobile}> запись</span>
+                    </>
+                  )}
+                </span>
+              </ExerciseButton>
             )}
-            
-            <button onClick={onFinishTongue} className={styles.session_finish_btn}>
-              Анализ ИИ <TbScoreboard size={22} />
-            </button>
+
+            <ExerciseButton
+              variant="primary"
+              size="sm"
+              onClick={onFinishTongue}
+              className={styles.finish_btn}
+            >
+              <span>Анализ ИИ</span>
+              <TbScoreboard size={19} />
+            </ExerciseButton>
           </div>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

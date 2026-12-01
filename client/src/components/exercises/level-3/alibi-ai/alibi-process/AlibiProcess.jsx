@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './AlibiProcess.module.css'
-import ChatAlibi from './chat-alibi/ChatAlibi'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setAlibiAiStatus } from '../../../../../redux/slices/ai-exercises/alibiSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -57,64 +60,58 @@ const AlibiProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Допрос окончен'
+      : `Вопрос ${currentRound + 1} из ${numberRounds}`
+
   return (
     <div className={styles.screen_running}>
-      {/* Прогресс-бары */}
-      <div className={styles.header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds
-                ? 'Допрос окончен'
-                : `Вопрос ${currentRound + 1} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+      {/* Шапка: прогресс вопросов + шкала доверия следователя */}
+      <ExerciseHeader progress={progress} progressText={progressLabel}>
+        <div className={styles.credibility_container}>
+          <div className={styles.credibility_text}>
+            Доверие следователя: {credibilityProgress} из 100
+          </div>
+          <div className={styles.credibility_bar_bg}>
+            <div
+              className={styles.credibility_bar_fill}
+              style={{
+                width: `${Math.min(100, Math.max(0, Number(credibilityProgress) || 0))}%`,
+              }}
+            />
           </div>
         </div>
+      </ExerciseHeader>
 
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <span>
-              Доверие следователя: {credibilityProgress} из 100
-            </span>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.warmth_bar_fill}
-                style={{ width: `${credibilityProgress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ChatAlibi
+      {/* Универсальный чат диалога */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.AI_THINKING]: 'Прокурор изучает показания...',
+        }}
       />
 
-      <div className={styles.footer}>
+      {/* Единый подвал */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Нажмите, чтобы ответить <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Нажмите, чтобы ответить</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -125,9 +122,9 @@ const AlibiProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -138,14 +135,12 @@ const AlibiProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDialog}
-            className={styles.debate_finish_btn}
-          >
-            Выслушать вердикт судьи <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Выслушать вердикт судьи</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

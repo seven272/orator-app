@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
 import { TbScoreboard } from 'react-icons/tb'
 import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './MetaphorProcess.module.css'
-import ChatMetaphor from './chat-metaphor/ChatMetaphor'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setMetaphorAiStatus } from '../../../../../redux/slices/ai-exercises/metaphorSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -22,7 +25,7 @@ const MetaphorProcess = ({
 }) => {
   const dispatch = useDispatch()
   const [timer, setTimer] = useState(timeLimit)
-  
+
   const userMessagesCount = messages.filter(
     (msg) => msg.role === 'user',
   ).length
@@ -33,7 +36,6 @@ const MetaphorProcess = ({
   const safeUnderstanding = Number(understanding) || 0
 
   useEffect(() => {
-    // Упражнение заканчивается, если раунды исчерпаны, либо ИИ всё понял (>= 95%) и замолчал
     const isRoundsLimitReached = currentRound >= numberRounds
     const isFullyUnderstood = safeUnderstanding >= 95
 
@@ -64,66 +66,62 @@ const MetaphorProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const progressLabel =
+    safeUnderstanding >= 95
+      ? 'Термин успешно объяснен!'
+      : currentRound >= numberRounds
+        ? 'Попытки исчерпаны'
+        : `Раунд объяснения ${currentRound + 1} из ${numberRounds}`
+
   return (
     <div className={styles.screen_running}>
-      {/* Прогресс-бары */}
-      <div className={styles.debate_header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {safeUnderstanding >= 95
-                ? 'Термин успешно объяснен!'
-                : currentRound >= numberRounds
-                ? 'Попытки исчерпаны'
-                : `Раунд объяснения ${currentRound + 1} из ${numberRounds}`}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.progress_bar_fill}
-                style={{ width: `${roundProgress}%` }}
-              />
-            </div>
+      {/* Шапка: раунды объяснения + шкала понимания собеседника */}
+      <ExerciseHeader progress={roundProgress} progressText={progressLabel}>
+        <div className={styles.understanding_container}>
+          <div className={styles.understanding_text}>
+            Понимание собеседника: {safeUnderstanding}%
+          </div>
+          <div className={styles.understanding_bar_bg}>
+            <div
+              className={styles.understanding_bar_fill}
+              style={{
+                width: `${Math.min(100, Math.max(0, safeUnderstanding))}%`,
+              }}
+            />
           </div>
         </div>
-        
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <span>Понимание собеседника: {safeUnderstanding}%</span>
-            <div className={styles.progress_bar_bg}>
-              <div
-                className={styles.understanding_bar_fill}
-                style={{ width: `${safeUnderstanding}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      </ExerciseHeader>
 
-      {/* Чат */}
-      <ChatMetaphor
+      {/* Универсальный чат диалога с кастомными статусами */}
+      <ExerciseChat
         messages={messages}
         aiStatus={aiStatus}
         isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Анализ простоты вашей речи...',
+          [AI_STATUS.AI_THINKING]:
+            'Собеседник пытается сопоставить образы...',
+        }}
       />
 
-      {/* Управление аудиозаписью */}
-      <div className={styles.debate_footer}>
+      {/* Единый подвал управления записью */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button
-            onClick={onStartRecording}
-            className={styles.record_full_btn}
-          >
-            Подобрать метафору (запись) <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Подобрать метафору (запись)</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
             <button
+              type="button"
               onClick={onStopRecording}
               className={styles.stop_btn}
+              aria-label="Остановить запись"
             >
               <FaStopCircle size={45} />
             </button>
@@ -134,9 +132,9 @@ const MetaphorProcess = ({
           aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
               {aiStatus === AI_STATUS.PROCESSING
@@ -147,14 +145,12 @@ const MetaphorProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button
-            onClick={onFinishDialog}
-            className={styles.debate_finish_btn}
-          >
-            Посмотреть оценку риторики <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Посмотреть оценку риторики</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

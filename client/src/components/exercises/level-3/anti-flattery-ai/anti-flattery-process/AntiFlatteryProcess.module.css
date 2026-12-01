@@ -5,29 +5,6 @@
   flex-direction: column;
 }
 
-/* Абстрактная верхняя панель прогресса */
-.header {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 20px;
-  background: rgba(255, 255, 255, 0.5);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  backdrop-filter: blur(10px);
-}
-
-.progress_container {
-  width: 100%;
-  padding: 0 10px;
-}
-
-.progress_text {
-  font: var(--font-m-light);
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin-top: 4px;
-}
 
 /* Универсальные прогресс-бары */
 .bar_bg {
@@ -86,42 +63,7 @@
   margin: 0;
 }
 
-/* --- УНИВЕРСАЛЬНЫЙ НИЖНИЙ ФУТЕР КОНТРОЛЯ ЗАПИСИ --- */
-.footer {
-  display: flex;
-  padding: 15px 20px;
-  background: rgba(255, 255, 255, 0.5);
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  min-height: 80px; /* Фиксированная высота предотвращает скачки чата */
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(10px);
-}
 
-/* Интерактивные кнопки управления */
-.record_btn,
-.finish_btn {
-  width: 100%;
-  padding: 14px;
-  border-radius: 25px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  column-gap: 5px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-m);
-  font-weight: 600;
-  transition: transform 0.2s, background 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-}
-
-.record_btn:hover {
-  background: #0066d6;
-  transform: translateY(-1px);
-}
 
 /* Обертка для идущей аудиозаписи */
 .recording_wrapper {

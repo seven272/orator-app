@@ -5,7 +5,10 @@ import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './NesmeyanaProcess.module.css'
-import ChatNesmeyana from './chat-nesmeyana/ChatNesmeyana'
+import ExerciseHeader from '../../../../exercise-wrapper-ai/exercise-header/ExerciseHeader'
+import ExerciseFooter from '../../../../exercise-wrapper-ai/exercise-footer/ExerciseFooter'
+import ExerciseButton from '../../../../exercise-wrapper-ai/exercise-buttons/ExerciseButton'
+import ExerciseChat from '../../../../exercise-wrapper-ai/exercise-chat/ExerciseChat'
 import { setNesmeyanaAiStatus } from '../../../../../redux/slices/ai-exercises/nesmeyanaSlice'
 import { AI_STATUS } from '../../../../../constants/exercises'
 
@@ -23,13 +26,18 @@ const NesmeyanaProcess = ({
   const dispatch = useDispatch()
   const [timer, setTimer] = useState(timeLimit)
 
-  const userMessagesCount = messages.filter((msg) => msg.role === 'user').length
+  const userMessagesCount = messages.filter(
+    (msg) => msg.role === 'user',
+  ).length
   const currentRound = userMessagesCount
   const progress = (currentRound / numberRounds) * 100
 
   // Автоматический переход в финальный статус после записи монолога
   useEffect(() => {
-    if (currentRound >= numberRounds && aiStatus !== AI_STATUS.FINISHED) {
+    if (
+      currentRound >= numberRounds &&
+      aiStatus !== AI_STATUS.FINISHED
+    ) {
       dispatch(setNesmeyanaAiStatus(AI_STATUS.FINISHED))
     }
   }, [currentRound, numberRounds, aiStatus, dispatch])
@@ -53,71 +61,83 @@ const NesmeyanaProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const progressLabel =
+    currentRound >= numberRounds
+      ? 'Анекдот успешно записан'
+      : 'Идет запись выступления...'
+
   return (
     <div className={styles.screen_running}>
-      {/* Шапка прогресса записи */}
-      <div className={styles.header}>
-        <div className={styles.progress_container}>
-          <div className={styles.progress_text}>
-            <div>
-              {currentRound >= numberRounds 
-                ? 'Анекдот успешно записан' 
-                : 'Идет запись выступления...'}
-            </div>
-            <div className={styles.progress_bar_bg}>
-              <div className={styles.progress_bar_fill} style={{ width: `${progress || 15}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Единая шапка прогресса (с минимальным стартовым заполнением 15%) */}
+      <ExerciseHeader
+        progress={progress || 15}
+        progressText={progressLabel}
+      />
 
-      {/* Шпаргалка с текстом шутки прямо перед глазами во время записи */}
+      {/* Шпаргалка с текстом шутки */}
       <div className={styles.joke_box}>
         <span className={styles.joke_title}>Читайте с выражением:</span>
         <p className={styles.joke_text_body}>{scenario.joke_body}</p>
       </div>
 
-      <ChatNesmeyana messages={messages} aiStatus={aiStatus} isAiThinking={isAiThinking} />
+      {/* Универсальный чат с кастомными статусами */}
+      <ExerciseChat
+        messages={messages}
+        aiStatus={aiStatus}
+        isAiThinking={isAiThinking}
+        statusTexts={{
+          [AI_STATUS.PROCESSING]: 'Слушаем вашу речь...',
+          [AI_STATUS.AI_THINKING]: 'ИИ проверяет комедийные паузы...',
+        }}
+      />
 
-      {/* Панель управления звуком */}
-      <div className={styles.footer}>
+      {/* Единый подвал управления звуком */}
+      <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <button onClick={onStartRecording} className={styles.record_full_btn}>
-            Рассказать анекдот <CiMicrophoneOn size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onStartRecording}>
+            <span>Рассказать анекдот</span>
+            <CiMicrophoneOn size={24} />
+          </ExerciseButton>
         )}
 
         {aiStatus === AI_STATUS.RECORDING && (
           <div className={styles.recording_wrapper}>
-            <div className={styles.pulse_circle}></div>
+            <div className={styles.pulse_circle} />
             <span className={styles.timer_text}>{timer} сек</span>
-            <button onClick={onStopRecording} className={styles.stop_btn}>
+            <button
+              type="button"
+              onClick={onStopRecording}
+              className={styles.stop_btn}
+              aria-label="Остановить запись"
+            >
               <FaStopCircle size={45} />
             </button>
           </div>
         )}
 
-        {(aiStatus === AI_STATUS.PROCESSING || aiStatus === AI_STATUS.AI_THINKING) && (
+        {(aiStatus === AI_STATUS.PROCESSING ||
+          aiStatus === AI_STATUS.AI_THINKING) && (
           <div className={styles.status_wrapper}>
             <div className={styles.typing_dots}>
-              <span></span>
-              <span></span>
-              <span></span>
+              <span />
+              <span />
+              <span />
             </div>
             <span className={styles.status_text}>
-              {aiStatus === AI_STATUS.PROCESSING 
-                ? 'Слушаем вашу речь...' 
+              {aiStatus === AI_STATUS.PROCESSING
+                ? 'Слушаем вашу речь...'
                 : 'ИИ проверяет комедийные паузы...'}
             </span>
           </div>
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <button onClick={onFinishDialog} className={styles.jargon_finish_btn}>
-            Получить оценку Несмеяны <TbScoreboard size={25} />
-          </button>
+          <ExerciseButton variant="primary" onClick={onFinishDialog}>
+            <span>Получить оценку Несмеяны</span>
+            <TbScoreboard size={22} />
+          </ExerciseButton>
         )}
-      </div>
+      </ExerciseFooter>
     </div>
   )
 }

@@ -4,36 +4,22 @@
   flex-direction: column;
 }
 
-/* Верхняя статус-панель */
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.6);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  backdrop-filter: blur(10px);
-}
-
-.progress_container {
+/* Вторая шкала в шапке: оригинальность ассоциации */
+.originality_container {
   width: 100%;
+  padding: 0 10px;
+  margin-top: 8px;
+  box-sizing: border-box;
 }
 
-.progress_text {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.originality_text {
   font: var(--font-m-light);
   font-size: 12px;
   color: var(--color-text-secondary);
+  margin-bottom: 6px;
 }
 
-.progress_text span {
-  font-weight: 500;
-  color: var(--color-text-dark);
-}
-
-.progress_bar_bg {
+.originality_bar_bg {
   width: 100%;
   height: 6px;
   background: #e6f0ff;
@@ -41,16 +27,9 @@
   overflow: hidden;
 }
 
-.progress_bar_fill {
+.originality_bar_fill {
   height: 100%;
-  background: var(--color-primary);
-  border-radius: 10px;
-  transition: width 0.5s ease;
-}
-
-.reputation_bar_fill {
-  height: 100%;
-  background: #10b981; /* Элегантный зеленый цвет оригинальности */
+  background: #10b981; /* Зеленый цвет оригинальности */
   border-radius: 10px;
   transition: width 0.5s ease;
 }
@@ -63,7 +42,11 @@
   gap: 8px;
   padding: 12px 16px;
   margin: 12px 15px 4px 15px;
-  background: linear-gradient(135deg, rgba(230, 240, 255, 0.6) 0%, rgba(240, 244, 255, 0.4) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(230, 240, 255, 0.6) 0%,
+    rgba(240, 244, 255, 0.4) 100%
+  );
   border: 1px solid rgba(0, 122, 255, 0.15);
   border-radius: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.01);
@@ -84,6 +67,7 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
+  flex-wrap: wrap;
 }
 
 .keyword_badge {
@@ -104,51 +88,6 @@
   color: var(--color-primary);
   font-weight: bold;
   user-select: none;
-}
-
-/* Нижняя панель управления */
-.footer {
-  display: flex;
-  padding: 15px 20px;
-  background: rgba(255, 255, 255, 0.6);
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  min-height: 85px;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(10px);
-}
-
-/* Кнопки записи и финиша */
-.record_full_btn,
-.jargon_finish_btn {
-  width: 100%;
-  max-width: 400px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  column-gap: 8px;
-  padding: 14px;
-  border-radius: 25px;
-  background: var(--color-blue);
-  color: var(--color-white);
-  border: none;
-  cursor: pointer;
-  font: var(--font-m);
-  font-weight: 600;
-  transition: transform 0.2s, background 0.3s, box-shadow 0.2s;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
-}
-
-.record_full_btn:hover,
-.jargon_finish_btn:hover {
-  background: #0066d6;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 122, 255, 0.25);
-}
-
-.record_full_btn:active,
-.jargon_finish_btn:active {
-  transform: translateY(1px);
 }
 
 /* Процесс записи звука */
@@ -241,15 +180,29 @@
   animation: blink 1.4s infinite both;
 }
 
-.typing_dots span:nth-child(2) { animation-delay: 0.2s; }
-.typing_dots span:nth-child(3) { animation-delay: 0.4s; }
+.typing_dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing_dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
 
 @keyframes blink {
-  0%, 80%, 100% { opacity: 0.2; }
-  40% { opacity: 1; }
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
