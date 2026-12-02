@@ -25,7 +25,9 @@ const startKnockout = async (req, res) => {
         ...exerciseData,
         audienceReputation: 50, // Стартовая репутация в зале (медиана)
       },
-      messages: [],
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -102,6 +104,18 @@ const generateKnockoutResponse = async (req, res) => {
     const currentReputation =
       Number(session.exerciseData.audienceReputation) || 50
 
+    if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        audienceReputation: currentReputation,
+        isFinished: true,
+      })
+    }
+
     const PROMPT = `Ты — токсичный, острый на язык стендап-комик (или выкрикивающий хеклер из зала). Ты ведешь комедийную дуэль с пользователем на сцене в реальном времени.
 
 КОНТЕКСТ ВЫСТУПЛЕНИЯ:
@@ -117,24 +131,27 @@ const generateKnockoutResponse = async (req, res) => {
 ПОВЕДЕНИЕ:
 Оценивай ответ пользователя по критериям: скорость реакции, юмор, самоирония. Если он пошутил смешно или круто обыграл твой выпад (особенно с самоиронией) — зал взрывается аплодисментами (репутация пользователя растет). Если ответ скучный, оправдывающийся или агрессивный без юмора — зал гудит (репутация падает).
 
-⚠️ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
+КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ короткую комедийную реплику от первого лица. 
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Зал рассмеялся", "комик ухмыльнулся").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя или придумывать продолжение диалога.
 4. Никаких художественных описаний действий, никаких тире перед репликой ("— ...") и никаких вводных слов вроде "Комик:".
 5. Текст должен быть коротким (1-2 емких предложения) и звучать как живой, хлесткий подкол.
 
-Пользователь только что ответил: "${cleanUserMessage}". Сделай ему ответный комедийный выпад.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения репутации пользователя в глазах зала: ###+число или ###-число (от -15 до +15 в зависимости от остроумия и самоиронии пользователя).
 Пример идеального ответа: "Ого, ну ладно, шутка про твою прическу была неплохой. Но спорим, твой парикмахер до сих пор плачет, когда видит это? ###+8"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+    const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
+      }))
+
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
     ]
 
     // Запрос к GigaChat

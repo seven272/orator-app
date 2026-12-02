@@ -26,7 +26,9 @@ const startStarBridge = async (req, res) => {
         ...exerciseData,
         attention: 20, // Внимание на минимуме (20%), нужно зацепить
       },
-      messages: [],
+       messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -110,6 +112,18 @@ const generateStarResponse = async (req, res) => {
     const currentAttention =
       Number(session.exerciseData.attention) || 20
 
+        if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        attention: currentAttention,
+        isFinished: true,
+      })
+    }
+
     // Системный промпт для занятой ИИ-знаменитости
     const PROMPT = `Ты — крайне занятая, известная и уставшая от навязчивого внимания знаменитость, селебрити или крупный миллиардер. Ты едешь в лифте или стоишь за кулисами. Ты не настроен слушать долгие презентации.
 
@@ -134,17 +148,20 @@ const generateStarResponse = async (req, res) => {
 - Если пользователь говорит занудно, льет воду, уходит в долгие абстрактные вступления ("Меня зовут...", "Я представляю стартап...") — твое внимание падает (###-10 или ###-15).
 - Если пользователь выдает короткий, бьющий в цель хук, интригует фактами/цифрами или предлагает нестандартную метафору — твое внимание растет (###+15 или ###+20).
 
-Пользователь только что сказал тебе: "${cleanUserMessage}". Ответь ему в своей роли.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня внимания: ###+число или ###-число (от -20 до +20 в зависимости от силы хука пользователя).
 Пример идеального ответа: "Хм, звучит любопытно. И какова маржинальность этой вашей платформы? ###+15"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+     const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
+      }))
+
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
     ]
 
     let aiRawAnswer = ''

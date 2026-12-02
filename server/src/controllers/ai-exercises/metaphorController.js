@@ -25,7 +25,7 @@ const startMetaphor = async (req, res) => {
         ...exerciseData,
         understanding: 0, // Стартовое понимание на нуле — ИИ пока ничего не понимает
       },
-      messages: [],
+      messages: question ? [{ role: 'assistant', text: question }] : [],
     })
 
     res.status(201).json({ preview, question })
@@ -103,6 +103,18 @@ const generateMetaphorResponse = async (req, res) => {
     const currentUnderstanding =
       Number(session.exerciseData.understanding) || 0
 
+    if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        understanding: currentUnderstanding,
+        isFinished: true,
+      })
+    }
+
     const PROMPT = `Ты — специфический, капризный или далекий от технологий персонаж. Ты абсолютно не знаешь современных научных и технических терминов. 
 Сейчас пользователь пытается объяснить тебе сложный термин, подстраиваясь под твое мышление.
 
@@ -120,26 +132,28 @@ const generateMetaphorResponse = async (req, res) => {
 Если пользователь использует сложные абстрактные слова (например, "децентрализованный", "компиляция", "сервер", "алгоритм"), ты сердишься, говоришь, что это "птичий язык", и уровень понимания падает (###-число).
 Если пользователь проявил находчивость и круто перевел абстракцию на понятный тебе язык (морской, кулинарный, бытовой) — уровень понимания растет (###+число).
 
-⚠️ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
+ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ реплику персонажа от первого лица. 
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Бабушка перекрестилась", "Шеф-повар швырнул нож").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя.
 4. Никаких описаний действий, никаких тире перед репликой ("— ...") и никаких вводных слов вроде "Бабушка:".
 5. Текст должен быть коротким (1-3 предложения), емким и отражать твою ментальность.
 
-Пользователь только что сказал: "${cleanUserMessage}". Ответь ему в своей роли.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения твоего уровня понимания: ###+число или ###-число (от -15 до +15 в зависимости от находчивости и простоты метафоры пользователя).
 Пример идеального ответа: "А-а-а, так этот твой блокчейн — это как наш пиратский судовой журнал, который хранится у каждого матроса, и страницу оттуда тайно не вырвать? Ну теперь до меня доходит! А как из этого журнала долю в золоте получить? ###+12"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+    const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
-    ]
+      }))
 
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
+    ]
     // Запрос к GigaChat
     const aiRawAnswer = await sendGigaChatRequest(
       finalMessagesPayload,

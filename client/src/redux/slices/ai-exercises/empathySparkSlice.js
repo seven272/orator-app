@@ -13,9 +13,12 @@ const fetchStartEmpathySpark = createAsyncThunk(
   'empathySpark/fetchStartEmpathySpark',
   async (exerciseData, { rejectWithValue }) => {
     try {
-      const res = await axiosInstance.post('/ai/start-empathy-spark', {
-        exerciseData,
-      })
+      const res = await axiosInstance.post(
+        '/ai/start-empathy-spark',
+        {
+          exerciseData,
+        },
+      )
       return res.data
     } catch (error) {
       const errorMsg =
@@ -61,9 +64,12 @@ const fetchFinishEmpathySpark = createAsyncThunk(
   'empathySpark/fetchFinishEmpathySpark',
   async ({ isDaily }, { rejectWithValue }) => {
     try {
-      const res = await axiosInstance.post('/ai/finish-empathy-spark', {
-        isDaily,
-      })
+      const res = await axiosInstance.post(
+        '/ai/finish-empathy-spark',
+        {
+          isDaily,
+        },
+      )
       return res.data
     } catch (error) {
       const errorMsg =
@@ -105,39 +111,49 @@ const empathySparkSlice = createSlice({
       .addCase(fetchResponseEmpathySpark.pending, (state) => {
         setAiPending(state)
       })
-      .addCase(fetchResponseEmpathySpark.fulfilled, (state, action) => {
-        state.exStatus = 'succeeded'
-        const { answer, isFinished, empathyBalance, user_transcript } =
-          action.payload
+      .addCase(
+        fetchResponseEmpathySpark.fulfilled,
+        (state, action) => {
+          state.exStatus = 'succeeded'
+          const {
+            answer,
+            isFinished,
+            empathyBalance,
+            user_transcript,
+          } = action.payload
 
-        state.empathyBalance = empathyBalance // Обновляем динамическую шкалу доверия собеседника
+          state.empathyBalance = empathyBalance // Обновляем динамическую шкалу доверия собеседника
 
-        // Если речь распознана — пушаем реплику игрока в чат поддержки
-        if (user_transcript) {
-          state.messages.push({
-            role: 'user',
-            text: user_transcript,
-          })
-        }
+          // Если речь распознана — пушим реплику игрока в чат
+          if (user_transcript) {
+            state.messages.push({
+              role: 'user',
+              text: user_transcript,
+            })
+          }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
-          state.messages.push({
-            role: 'assistant',
-            text: answer,
-          })
+          if (answer) {
+            state.messages.push({
+              role: 'assistant',
+              text: answer,
+            })
+          }
+
+          state.aiStatus = isFinished ? 'finished' : 'idle'
+        },
+      )
+      .addCase(
+        fetchResponseEmpathySpark.rejected,
+        (state, action) => {
+          state.exStatus = 'idle'
           state.aiStatus = 'idle'
-        }
-      })
-      .addCase(fetchResponseEmpathySpark.rejected, (state, action) => {
-        state.exStatus = 'idle'
-        // Безопасный откат зависшего сообщения пользователя
-        if (state.messages.at(-1)?.role === 'user') {
-          state.messages.pop()
-        }
-        state.error = action.payload
-      })
+          // Безопасный откат зависшего сообщения пользователя
+          if (state.messages.at(-1)?.role === 'user') {
+            state.messages.pop()
+          }
+          state.error = action.payload
+        },
+      )
 
       // --- ФИНАЛИЗАЦИЯ ---
       .addCase(fetchFinishEmpathySpark.pending, setAiPending)
@@ -152,6 +168,11 @@ const empathySparkSlice = createSlice({
   },
 })
 
-export const { setEmpathyAiStatus, resetEmpathyState } = empathySparkSlice.actions
-export { fetchStartEmpathySpark, fetchResponseEmpathySpark, fetchFinishEmpathySpark }
+export const { setEmpathyAiStatus, resetEmpathyState } =
+  empathySparkSlice.actions
+export {
+  fetchStartEmpathySpark,
+  fetchResponseEmpathySpark,
+  fetchFinishEmpathySpark,
+}
 export default empathySparkSlice.reducer

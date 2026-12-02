@@ -11,10 +11,7 @@ const startAlibi = async (req, res) => {
     const userId = req.userId
     const { exerciseData } = req.body
 
-    // Формируем вводный контекст для экрана
     const preview = `Вы в комнате допроса. Дело: "${exerciseData.situation}". Ваша легенда: "${exerciseData.legend}". Следователь сфокусирован на следующем: ${exerciseData.prosecutor_focus}`
-
-    // Первая реплика берется напрямую из настроек сценария
     const question = exerciseData.init_phrase
 
     await AiExercise.create({
@@ -23,9 +20,12 @@ const startAlibi = async (req, res) => {
       status: 'active',
       exerciseData: {
         ...exerciseData,
-        credibility: 50, // Начальное доверие
+        credibility: 50,
       },
-      messages: [],
+      // Сохраняем стартовый вопрос следователя, чтобы ИИ помнил контекст 1-го ответа
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -37,14 +37,12 @@ const startAlibi = async (req, res) => {
     })
   }
 }
-
 // 2. ДИАЛОГ (ИГРОВОЙ ПРОЦЕСС)
 const generateAlibiResponse = async (req, res) => {
   try {
     const userId = req.userId
     let userMessage = null
 
-    // Ищем активную сессию для alibi
     let session = await AiExercise.findOne({
       userId: userId,
       exerciseType: 'ai-alibi',
@@ -55,7 +53,6 @@ const generateAlibiResponse = async (req, res) => {
       return res.status(400).json({ message: 'Сессия не найдена.' })
     }
 
-    // Расшифровка аудио через SalutSpeech
     if (req.file) {
       try {
         userMessage = await transcribeShortAudio(req.file.buffer)
@@ -75,9 +72,8 @@ const generateAlibiResponse = async (req, res) => {
     const attemptsCount = session.messages.filter(
       (m) => m.role === 'user',
     ).length
-    const isLastAttempt = attemptsCount >= 2 // Так как TOTAL_ROUNDS = 3 (индексы 0, 1, 2)
+    const isLastAttempt = attemptsCount >= 2
 
-    // Обработка молчания пользователя
     if (
       !userMessage ||
       typeof userMessage !== 'string' ||
@@ -103,6 +99,18 @@ const generateAlibiResponse = async (req, res) => {
     const currentCredibility =
       Number(session.exerciseData.credibility) || 50
 
+    if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        credibility: Number(session.exerciseData.credibility) || 50,
+        isFinished: true,
+      })
+    }
+
     const PROMPT = `Ты — строгий, дотошный следователь. Ты ведешь допрос в реальном времени.
 
 КОНТЕКСТ ДЕЛА:
@@ -113,35 +121,37 @@ const generateAlibiResponse = async (req, res) => {
 ТЕКУЩИЙ УРОВЕНЬ ДОВЕРИЯ К ПОДОЗРЕВАЕМОМУ: ${currentCredibility} из 100.
 1. Если доверие < 40: открыто сомневайся, обвиняй во лжи, иронизируй, задавай жесткие вопросы.
 2. Если доверие 40-70: веди допрос профессионально, цепляйся за детали ответа, ищи новые противоречия.
-3. Если доверие > 70: временно ослабь хватку, соглашайся, но задавай финальные уточняющие вопросы для протокола.
+3. Если доверие > 70: временно ослабь хватку, соглабься, но задавай финальные уточняющие вопросы для протокола.
 
-⚠️ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
+КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ реплику следователя от первого лица. 
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Следователь посмотрел", "наклонился", "вздохнул").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя или придумывать продолжение диалога.
 4. Никаких художественных описаний действий, никаких тире перед репликой ("— ...") и никаких вводных слов вроде "Следователь:".
 5. Текст должен быть коротким (1-3 предложения), емким и бить точно по ответу пользователя.
 
-Пользователь только что сказал: "${cleanUserMessage}". Ответь ему как следователь.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня доверия: ###+число или ###-число (от -15 до +15 в зависимости от убедительности ответа пользователя).
 Пример идеального ответа: "Допустим, но откуда на руле ваши отпечатки? Объясните это. ###-10"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+    // Очищаем историю от системных заглушек молчания, чтобы не сбивать очередность ролей
+    const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
+      }))
+
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
     ]
 
-    // Запрос к GigaChat
     const aiRawAnswer = await sendGigaChatRequest(
       finalMessagesPayload,
       400,
     )
 
-    // Парсим изменение доверия (###+10)
     const credibilityMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
     const credibilityChange = credibilityMatch
       ? parseInt(credibilityMatch[1], 10)
@@ -149,7 +159,6 @@ const generateAlibiResponse = async (req, res) => {
 
     let cleanAnswer = aiRawAnswer.replace(/###\s?[+-]?\d+/, '').trim()
 
-    // Защитный фоллбек, если ИИ вернул пустой текст
     if (!cleanAnswer) {
       if (credibilityChange > 0) {
         cleanAnswer = 'Допустим. Документы это подтверждают...'
@@ -160,19 +169,16 @@ const generateAlibiResponse = async (req, res) => {
       }
     }
 
-    // Обновляем шкалу доверия в пределах 0-100
     let newCredibility = currentCredibility + credibilityChange
     newCredibility = Math.min(Math.max(newCredibility, 0), 100)
 
-    // Сохраняем шаг в БД
     session.exerciseData.credibility = newCredibility
     session.markModified('exerciseData')
-    session.messages.push({ role: 'user', text: userMessage })
+    session.messages.push({ role: 'user', text: cleanUserMessage })
     session.messages.push({ role: 'assistant', text: cleanAnswer })
 
     await session.save()
 
-    // Имитация раздумий ИИ
     const sleep = (ms) =>
       new Promise((resolve) => setTimeout(resolve, ms))
     await sleep(Math.floor(Math.random() * 1500) + 1000)
@@ -194,7 +200,6 @@ const generateAlibiResponse = async (req, res) => {
     })
   }
 }
-
 // 3. ФИЛИАЛИЗАЦИЯ И ОЦЕНКА
 const finishAlibi = async (req, res) => {
   try {

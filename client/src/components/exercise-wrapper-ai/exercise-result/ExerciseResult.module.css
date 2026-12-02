@@ -44,7 +44,7 @@
 
 .score_value {
   font-family: var(--font-family-decor);
-  font-size: 26px;
+  font-size: 22px;
   color: var(--color-blue);
   line-height: 1;
 }

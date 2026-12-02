@@ -26,7 +26,9 @@ const startCommercialPitch = async (req, res) => {
         ...exerciseData,
         interest: 50, // Стартовый интерес венчурного капиталиста (0-100)
       },
-      messages: [],
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -104,6 +106,18 @@ const generatePitchResponse = async (req, res) => {
     const currentInterest =
       Number(session.exerciseData.interest) || 50
 
+    if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        interest: currentInterest,
+        isFinished: true,
+      })
+    }
+
     // Формируем жесткий системный промпт для циничного инвестора Эдуарда
     const PROMPT = `Ты — циничный, прагматичный венчурный инвестор Эдуард. Ты акула бизнеса и ценишь только выгоду, цифры, маржинальность и четкую структуру. Ты слушаешь Elevator Pitch стартапа в реальном времени.
 
@@ -116,7 +130,7 @@ const generatePitchResponse = async (req, res) => {
 2. Если интерес 40-70: веди жесткий профессиональный допрос, требуй цифры, юнит-экономику, цепляйся к конкурентам, проверяй фаундера на прочность.
 3. Если интерес > 70: ты начинаешь чувствовать запах денег. Слегка ослабь хватку, проявляй деловой азарт, задавай финальные уточняющие вопросы по долям и окупаемости для протокола.
 
-⚠️ ТВОИ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (НАРУШЕНИЕ — БАН):
+ТВОИ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ реплику инвестора от первого лица.
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Эдуард поправил галстук", "вздохнул", "закурил").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя или придумывать продолжение диалога.
@@ -130,19 +144,23 @@ const generatePitchResponse = async (req, res) => {
 - Назвал ли цифры, объемы рынка или сделал ли призыв к действию (CTA)?
 Если речь состоит из пустой заумной воды — твой интерес падает. Если он бьет фактами и выгодой — интерес растет.
 
-Пользователь только что сказал: "${cleanUserMessage}". Ответь ему в роли Эдуарда.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения твоего интереса: ###+число или ###-число (от -15 до +15 в зависимости от убедительности маркетинга пользователя).
 Пример идеального ответа: "Цифры сходятся, но как вы собираетесь решать проблему с логистикой в регионах? Объясните мне это. ###+10"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+    const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
+      }))
+
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
     ]
 
+    
     let aiRawAnswer = ''
 
     // 🛡️ Защита 2: Мягкий фоллбек на случай сбоя сети GigaChat API (500 Error)

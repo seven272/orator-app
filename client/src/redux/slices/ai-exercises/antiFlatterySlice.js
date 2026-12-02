@@ -15,9 +15,12 @@ const fetchStartAntiFlattery = createAsyncThunk(
   'antiFlattery/fetchStartAntiFlattery',
   async (exerciseData, { rejectWithValue }) => {
     try {
-      const res = await axiosInstance.post('/ai/start-anti-flattery', {
-        exerciseData,
-      })
+      const res = await axiosInstance.post(
+        '/ai/start-anti-flattery',
+        {
+          exerciseData,
+        },
+      )
       return res.data
     } catch (error) {
       const errorMsg =
@@ -63,9 +66,12 @@ const fetchFinishAntiFlattery = createAsyncThunk(
   'antiFlattery/fetchFinishAntiFlattery',
   async ({ isDaily }, { rejectWithValue }) => {
     try {
-      const res = await axiosInstance.post('/ai/finish-anti-flattery', {
-        isDaily,
-      })
+      const res = await axiosInstance.post(
+        '/ai/finish-anti-flattery',
+        {
+          isDaily,
+        },
+      )
       return res.data
     } catch (error) {
       const errorMsg =
@@ -109,39 +115,44 @@ const antiFlatterySlice = createSlice({
       .addCase(fetchResponseAntiFlattery.pending, (state) => {
         setAiPending(state)
       })
-      .addCase(fetchResponseAntiFlattery.fulfilled, (state, action) => {
-        state.exStatus = 'succeeded'
-        const { answer, isFinished, borders, user_transcript } =
-          action.payload
+      .addCase(
+        fetchResponseAntiFlattery.fulfilled,
+        (state, action) => {
+          state.exStatus = 'succeeded'
+          const { answer, isFinished, borders, user_transcript } =
+            action.payload
 
-        state.borders = borders // Синхронизируем текущую прочность границ
+          state.borders = borders // Синхронизируем текущую прочность границ
 
-        // Если речь успешно распознана — пушаем реплику игрока в историю чата
-        if (user_transcript) {
-          state.messages.push({
-            role: 'user',
-            text: user_transcript,
-          })
-        }
+          if (user_transcript) {
+            state.messages.push({
+              role: 'user',
+              text: user_transcript,
+            })
+          }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
-          state.messages.push({
-            role: 'assistant',
-            text: answer,
-          })
+          if (answer) {
+            state.messages.push({
+              role: 'assistant',
+              text: answer,
+            })
+          }
+
+          state.aiStatus = isFinished ? 'finished' : 'idle'
+        },
+      )
+      .addCase(
+        fetchResponseAntiFlattery.rejected,
+        (state, action) => {
+          state.exStatus = 'idle'
           state.aiStatus = 'idle'
-        }
-      })
-      .addCase(fetchResponseAntiFlattery.rejected, (state, action) => {
-        state.exStatus = 'idle'
-        // Безопасный откат: удаляем последнее сообщение пользователя, если сервер ответил ошибкой
-        if (state.messages.at(-1)?.role === 'user') {
-          state.messages.pop()
-        }
-        state.error = action.payload
-      })
+          // Безопасный откат: удаляем последнее сообщение пользователя, если сервер ответил ошибкой
+          if (state.messages.at(-1)?.role === 'user') {
+            state.messages.pop()
+          }
+          state.error = action.payload
+        },
+      )
 
       // --- ФИНАЛИЗАЦИЯ ---
       .addCase(fetchFinishAntiFlattery.pending, setAiPending)
@@ -156,6 +167,11 @@ const antiFlatterySlice = createSlice({
   },
 })
 
-export const { setFlatteryAiStatus, resetFlatteryState } = antiFlatterySlice.actions
-export { fetchStartAntiFlattery, fetchResponseAntiFlattery, fetchFinishAntiFlattery }
+export const { setFlatteryAiStatus, resetFlatteryState } =
+  antiFlatterySlice.actions
+export {
+  fetchStartAntiFlattery,
+  fetchResponseAntiFlattery,
+  fetchFinishAntiFlattery,
+}
 export default antiFlatterySlice.reducer

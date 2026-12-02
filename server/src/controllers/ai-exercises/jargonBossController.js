@@ -26,7 +26,7 @@ const startJargonBoss = async (req, res) => {
         ...exerciseData,
         reputation: 50, // Стартовый Авторитет (вместо credibility)
       },
-      messages: [],
+       messages: question ? [{ role: 'assistant', text: question }] : [],
     })
 
     res.status(201).json({ preview, question })
@@ -108,6 +108,19 @@ const generateJargonResponse = async (req, res) => {
       Number(session.exerciseData.reputation) || 50
     const keywordsList = session.exerciseData.keywords || []
 
+     if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        reputation: currentReputation,
+        isFinished: true,
+      })
+    }
+
+
     // Формируем жесткий системный промпт для ИИ-оппонента
     const PROMPT = `Ты — наглый, напористый уличный или бытовой оппонент. Ты ведешь агрессивный или вызывающий диалог в реальном времени.
 
@@ -121,7 +134,7 @@ const generateJargonResponse = async (req, res) => {
 2. Если авторитет 40-70: разговаривай дерзко, цепляйся к словам, требуй пояснений за косяки, проверяй на прочность.
 3. Если авторитет > 70: ИИ чувствует силу пользователя, начинает слегка сдавать назад, соглашается с логикой, но пытается сохранить лицо и ставит финальные каверзные условия.
 
-⚠️ ТВОИ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (НАРУШЕНИЕ — БАН):
+ ТВОИ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ реплику оппонента от первого лица.
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Толян сплюнул", "почесал затылок", "ухмыльнулся").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя или придумывать продолжение диалога.
@@ -133,19 +146,22 @@ const generateJargonResponse = async (req, res) => {
 - Если использовал органично и к месту — это сильно повышает его авторитет.
 - Если не использовал или вставил абсолютно невпопад — его авторитет падает, высмей его за это.
 
-Пользователь только что ответил тебе: "${cleanUserMessage}". Ответь ему в своей роли.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня авторитета: ###+число или ###-число (от -15 до +15 в зависимости от смелости, четкости ответа и использования ключевых слов).
 Пример идеального ответа: "Слышь, ладно, тут ты правильно раскидал. Но за место перед подъездом все равно перетрем. ###+10"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+   
+    const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
-    ]
+      }))
 
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
+    ]
     // Запрос к GigaChat API
 
     const aiRawAnswer = await sendGigaChatRequest(

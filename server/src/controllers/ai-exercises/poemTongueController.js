@@ -39,7 +39,18 @@ const responsePoemTongue = async (req, res) => {
   let userMessage = req.body.userMessage
 
   try {
-    // Распознаем аудио через SaluteSpeech
+    // Сначала проверяем наличие активной сессии
+    let session = await AiExercise.findOne({
+      userId,
+      exerciseType: 'ai-poem-tongue',
+      status: 'active',
+    }).sort({ createdAt: -1 })
+
+    if (!session) {
+      return res.status(400).json({ message: 'Сессия не найдена.' })
+    }
+
+    // Затем распознаем аудио через SaluteSpeech
     if (req.file) {
       try {
         userMessage = await transcribeLongAudio(req.file.buffer)
@@ -56,20 +67,9 @@ const responsePoemTongue = async (req, res) => {
       }
     }
 
-    // Ищем активную сессию
-    let session = await AiExercise.findOne({
-      userId,
-      exerciseType: 'ai-poem-tongue',
-      status: 'active',
-    }).sort({ createdAt: -1 })
-
-    if (!session) {
-      return res.status(400).json({ message: 'Сессия не найдена.' })
-    }
-
-    // Защита от молчания
     if (
       !userMessage ||
+      typeof userMessage !== 'string' ||
       !userMessage.trim() ||
       userMessage.includes('нечего сказать')
     ) {
@@ -80,23 +80,22 @@ const responsePoemTongue = async (req, res) => {
       await session.save()
 
       return res.status(200).json({
-        answer:
-          'Вы ничего не прочитали, оценить дикцию невозможно...',
+        answer: 'Вы ничего не прочитали, оценить дикцию невозможно...',
         isFinished: true,
         isError: true,
       })
     }
 
-    // Сохраняем распознанный текст в сессию
+    const cleanTranscript = userMessage.trim()
+
     session.messages.push({
       role: 'user',
-      text: userMessage.trim(),
+      text: cleanTranscript,
     })
     await session.save()
 
-    // Возвращаем результат обратно на фронтенд
     return res.status(200).json({
-      user_transcript: userMessage.trim(),
+      user_transcript: cleanTranscript,
       answer:
         'Текст успешно записан. ИИ-жюри готово к анализу вашей дикции!',
       isFinished: true,

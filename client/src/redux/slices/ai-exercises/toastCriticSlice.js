@@ -134,7 +134,7 @@ const toastCriticSlice = createSlice({
             state.messages.push({
               role: 'assistant',
               text: answer,
-            })
+            }) 
           }
 
           // 3. Переключаем статус UI нижней панели
@@ -147,6 +147,7 @@ const toastCriticSlice = createSlice({
       )
       .addCase(fetchResponseToastCritic.rejected, (state, action) => {
         state.exStatus = 'idle'
+        state.aiStatus = 'idle'
         if (state.messages.at(-1)?.role === 'user') {
           state.messages.pop()
         }

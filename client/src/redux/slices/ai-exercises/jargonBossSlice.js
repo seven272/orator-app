@@ -110,7 +110,7 @@ const jargonBossSlice = createSlice({
         const { answer, isFinished, reputation, user_transcript } =
           action.payload
 
-        state.reputation = reputation // Обновляем динамическую шкалу авторитета
+        state.reputation = Number(reputation) // Обновляем динамическую шкалу авторитета
 
         // Если речь распознана — пушим реплику игрока в чат
         if (user_transcript) {
@@ -120,18 +120,18 @@ const jargonBossSlice = createSlice({
           })
         }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
+        if (answer) {
           state.messages.push({
             role: 'assistant',
             text: answer,
           })
-          state.aiStatus = 'idle'
         }
+
+        state.aiStatus = isFinished ? 'finished' : 'idle'
       })
       .addCase(fetchResponseJargonBoss.rejected, (state, action) => {
         state.exStatus = 'idle'
+        state.aiStatus = 'idle'
         // Безопасный откат: если последнее сообщение зависло, чистим стейт
         if (state.messages.at(-1)?.role === 'user') {
           state.messages.pop()
@@ -152,6 +152,11 @@ const jargonBossSlice = createSlice({
   },
 })
 
-export const { setJargonAiStatus, resetJargonState } = jargonBossSlice.actions
-export { fetchStartJargonBoss, fetchResponseJargonBoss, fetchFinishJargonBoss }
+export const { setJargonAiStatus, resetJargonState } =
+  jargonBossSlice.actions
+export {
+  fetchStartJargonBoss,
+  fetchResponseJargonBoss,
+  fetchFinishJargonBoss,
+}
 export default jargonBossSlice.reducer

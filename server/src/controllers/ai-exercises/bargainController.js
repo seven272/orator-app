@@ -16,7 +16,7 @@ const startBargain = async (req, res) => {
 
     // Первая реплика упрямого продавца берется напрямую из настроек сценария
     const question = exerciseData.init_phrase
-
+ 
     await AiExercise.create({
       userId,
       exerciseType: 'ai-bargain',
@@ -26,7 +26,7 @@ const startBargain = async (req, res) => {
         currentPrice: Number(exerciseData.initial_price), // Начальная цена сделки
         targetPrice: Number(exerciseData.target_price), // Желаемая цена для пользователя
       },
-      messages: [],
+      messages: question ? [{ role: 'assistant', text: question }] : [],
     })
 
     res.status(201).json({
@@ -109,6 +109,18 @@ const generateBargainResponse = async (req, res) => {
     const currentPrice = Number(session.exerciseData.currentPrice)
     const targetPrice = Number(session.exerciseData.targetPrice)
 
+     if (isLastAttempt) {
+      session.messages.push({ role: 'user', text: cleanUserMessage })
+      await session.save()
+
+      return res.json({
+        user_transcript: cleanUserMessage,
+        answer: null,
+        currentPrice,
+        isFinished: true,
+      })
+    }
+
     const PROMPT = `Ты — упрямый, хитрый и прагматичный продавец. Твоя цель — продать товар как можно дороже, но ты готов уступать в цене, если пользователь приводит сильные, весомые аргументы (указывает на дефекты, предлагает большой объем, давит на срочность или альтернативы).
 
 КОНТЕКСТ СДЕЛКИ:
@@ -124,26 +136,28 @@ const generateBargainResponse = async (req, res) => {
 2. Если аргументы сильные и логичные — неохотно иди на уступки, сбивая цену ближе к целевой.
 3. Чем ближе цена к ${targetPrice}, тем жестче сопротивляйся. Запрещено падать ниже ${targetPrice}.
 
-⚠️ КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
+КРИТИЧЕСКИЕ ПРАВИЛА ФОРМАТА ОТВЕТА (ЗА НАРУШЕНИЕ — БАН):
 1. Пиши СТРОГО ОДНУ реплику продавца от первого лица. 
 2. ЗАПРЕЩЕНО писать от третьего лица (например: "Продавец вздохнул", "потер руки", "нахмурился").
 3. ЗАПРЕЩЕНО дописывать реплики за пользователя или придумывать продолжение диалога.
 4. Никаких художественных описаний действий, никаких тире перед репликой ("— ...") и никаких вводных слов вроде "Продавец:".
 5. Текст должен быть коротким (1-3 предложения), емким и отвечать на доводы пользователя.
 
-Пользователь только что сказал: "${cleanUserMessage}". Ответь ему как продавец.
-
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения итоговой стоимости: ###-число или ###-0 если скидку не даешь. Размер скидки определяй по силе аргумента (например, ###-15000 или ###-50000). Пиши строго общую скидку, на которую снижаешь текущую цену.
 Пример идеального ответа: "Ну хорошо, раз вы заберете машину прямо сегодня без осмотра в сервисе, я готов скинуть немного. Забирайте за миллион четыреста. ###-100000"`
 
-    const finalMessagesPayload = [
-      { role: 'system', content: PROMPT },
-      ...session.messages.map((m) => ({
+      const historyMessages = session.messages
+      .filter((m) => m.text !== 'Пользователь промолчал')
+      .map((m) => ({
         role: m.role,
         content: m.text || m.content,
-      })),
-    ]
+      }))
 
+    const finalMessagesPayload = [
+      { role: 'system', content: PROMPT },
+      ...historyMessages,
+      { role: 'user', content: cleanUserMessage },
+    ]
     // Запрос к GigaCha
     const aiRawAnswer = await sendGigaChatRequest(
       finalMessagesPayload,

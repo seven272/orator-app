@@ -122,18 +122,18 @@ const metaphorSlice = createSlice({
           })
         }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
+        if (answer) {
           state.messages.push({
             role: 'assistant',
             text: answer,
           })
-          state.aiStatus = 'idle'
         }
+
+        state.aiStatus = isFinished ? 'finished' : 'idle'
       })
       .addCase(fetchResponseMetaphor.rejected, (state, action) => {
         state.exStatus = 'idle'
+        state.aiStatus = 'idle'
         if (state.messages.at(-1)?.role === 'user')
           state.messages.pop()
         state.error = action.payload

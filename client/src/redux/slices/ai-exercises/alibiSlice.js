@@ -106,9 +106,10 @@ const alibiSlice = createSlice({
         const { answer, isFinished, credibility, user_transcript } =
           action.payload
 
-        state.credibility = credibility // Обновляем динамическую шкалу доверия ИИ к алиби
+        if (typeof credibility === 'number') {
+          state.credibility = credibility
+        }
 
-        // Если была аудиозапись — вставляем распознанный текст перед репликой ИИ
         if (user_transcript) {
           state.messages.push({
             role: 'user',
@@ -116,20 +117,21 @@ const alibiSlice = createSlice({
           })
         }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
+        if (answer) {
           state.messages.push({
             role: 'assistant',
             text: answer,
           })
-          state.aiStatus = 'idle'
         }
+
+        state.aiStatus = isFinished ? 'finished' : 'idle'
       })
       .addCase(fetchResponseAlibi.rejected, (state, action) => {
         state.exStatus = 'idle'
-        if (state.messages.at(-1)?.role === 'user')
+        state.aiStatus = 'idle'
+        if (state.messages.at(-1)?.role === 'user') {
           state.messages.pop()
+        }
         state.error = action.payload
       })
 

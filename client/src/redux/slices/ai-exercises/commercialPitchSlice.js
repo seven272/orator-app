@@ -121,7 +121,7 @@ const commercialPitchSlice = createSlice({
           const { answer, isFinished, interest, user_transcript } =
             action.payload
 
-          state.interest = interest // Обновляем динамическую шкалу интереса Эдуарда
+          state.interest = Number(interest) // Обновляем динамическую шкалу интереса Эдуарда
 
           // Если аудиозапись распознана — пушим текст игрока на экран
           if (user_transcript) {
@@ -131,21 +131,21 @@ const commercialPitchSlice = createSlice({
             })
           }
 
-          if (isFinished) {
-            state.aiStatus = 'finished'
-          } else {
+          if (answer) {
             state.messages.push({
               role: 'assistant',
               text: answer,
             })
-            state.aiStatus = 'idle'
           }
+
+          state.aiStatus = isFinished ? 'finished' : 'idle'
         },
       )
       .addCase(
         fetchResponseCommercialPitch.rejected,
         (state, action) => {
           state.exStatus = 'idle'
+          state.aiStatus = 'idle'
           // Безопасный откат: удаляем зависшую реплику пользователя при ошибке сети
           if (state.messages.at(-1)?.role === 'user') {
             state.messages.pop()

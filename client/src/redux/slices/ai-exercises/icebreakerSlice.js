@@ -105,7 +105,10 @@ const icebreakerSlice = createSlice({
         const { answer, isFinished, warmth, user_transcript } =
           action.payload
 
-        state.warmth = warmth // Обновляем динамическую шкалу тепла
+        // Обновляем динамическую шкалу тепла
+        if (typeof warmth === 'number') {
+          state.warmth = warmth
+        }
 
         // Если была аудиозапись — вставляем распознанный Сбером текст перед репликой ИИ
         if (user_transcript) {
@@ -115,23 +118,23 @@ const icebreakerSlice = createSlice({
           })
         }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
+        if (answer) {
           state.messages.push({
             role: 'assistant',
             text: answer,
           })
-          state.aiStatus = 'idle'
         }
+
+        state.aiStatus = isFinished ? 'finished' : 'idle'
       })
       .addCase(fetchResponseIcebreaker.rejected, (state, action) => {
         state.exStatus = 'idle'
+        state.aiStatus = 'idle'
         if (state.messages.at(-1)?.role === 'user')
           state.messages.pop()
         state.error = action.payload
       })
- 
+
       // Финиш
       .addCase(fetchFinishIcebreaker.pending, setAiPending)
       .addCase(fetchFinishIcebreaker.fulfilled, (state, action) => {

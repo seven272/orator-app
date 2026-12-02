@@ -124,18 +124,18 @@ const starBridgeSlice = createSlice({
           })
         }
 
-        if (isFinished) {
-          state.aiStatus = 'finished'
-        } else {
+        if (answer) {
           state.messages.push({
             role: 'assistant',
             text: answer,
           })
-          state.aiStatus = 'idle'
         }
+
+        state.aiStatus = isFinished ? 'finished' : 'idle'
       })
       .addCase(fetchResponseStarBridge.rejected, (state, action) => {
         state.exStatus = 'idle'
+        state.aiStatus = 'idle'
         // Безопасный откат: удаляем последнюю реплику пользователя, если сервер вернул ошибку
         if (state.messages.at(-1)?.role === 'user') {
           state.messages.pop()
@@ -156,6 +156,11 @@ const starBridgeSlice = createSlice({
   },
 })
 
-export const { setStarAiStatus, resetStarState } = starBridgeSlice.actions
-export { fetchStartStarBridge, fetchResponseStarBridge, fetchFinishStarBridge }
+export const { setStarAiStatus, resetStarState } =
+  starBridgeSlice.actions
+export {
+  fetchStartStarBridge,
+  fetchResponseStarBridge,
+  fetchFinishStarBridge,
+}
 export default starBridgeSlice.reducer
