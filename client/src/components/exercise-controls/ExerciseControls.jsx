@@ -21,7 +21,7 @@ import { openViralModal } from '../../redux/slices/vkSlice'
 
 // Импортируем конфигурационный массив со структурой всех тренажеров
 import { All_EXERCISES } from '../../assets/data/exercises/exercises'
-import { useVkEnvironment } from '../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../hooks/usePlatformEnvironment'
 import { shareExerciseResultToStory } from '../../utils/vk-utils/vkShareStory'
 import { getGuestEnergy } from '../../utils/vk-utils/vkStorageEnergy'
 import styles from './ExerciseControls.module.css'
@@ -55,8 +55,8 @@ const ExerciseControls = ({
   const dispatch = useDispatch()
   const [isSharing, setIsSharing] = useState(false)
   const [isEnergyChecking, setIsEnergyChecking] = useState(false)
-  const { isVkEnvironment } = useVkEnvironment()
-//для теста
+  const { isVkEnvironment } = usePlatformEnvironment()
+  //для теста
   // const isVkEnvironment = true
 
   const { user: profileUser } = useSelector((state) => state.profile)

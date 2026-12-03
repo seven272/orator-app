@@ -66,7 +66,7 @@ const COURSE_PRODUCTS = {
   question_architect: {
     title: 'Интенсив: Гуру вопросов: как управлять беседой',
     price: '11.00',
-  },
+  }, 
 }
 
 export { COURSE_PRODUCTS, PREMIUM_PRODUCTS }

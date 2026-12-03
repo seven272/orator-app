@@ -11,7 +11,7 @@ import {
 } from 'react-icons/fa'
 import { IoMdCheckmarkCircle } from 'react-icons/io'
 
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import {
   closeViralModal,
   fetchClaimVkBonus,
@@ -44,7 +44,7 @@ const VIRAL_TASKS_CONFIG = [
 
 const ViralBonusModal = () => {
   const dispatch = useDispatch()
-  const { isVkMobile } = useVkEnvironment()
+  const { isVkMobile } = usePlatformEnvironment()
 
   const { isViralModalOpen, btnLoaders, viralBonusesClaimed } =
     useSelector((state) => state.vk)
@@ -181,8 +181,8 @@ const ViralBonusModal = () => {
                 🏆 Ораторские бусты
               </h3>
               <p className={styles.modal_subtitle}>
-                Выполняй задания от Govorix и забирай
-                ораторские бонусы!
+                Выполняй задания от Govorix и забирай ораторские
+                бонусы!
               </p>
 
               <div className={styles.reward_badge_combo}>

@@ -10,7 +10,7 @@ import {
 } from 'react-icons/fi'
 import vkBridge from '@vkontakte/vk-bridge'
 
-import { useVkEnvironment } from '../../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import {
   fetchCheckRoomStatus,
   setSearchStatus,
@@ -21,7 +21,7 @@ import styles from './LiveDuelLinkWaiting.module.css'
 const LiveDuelLinkWaiting = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
   const { currentRoom } = useSelector((state) => state.liveDuel)
   const [timerSeconds, setTimerSeconds] = useState(60)
   const [isLongWaiting, setIsLongWaiting] = useState(false)

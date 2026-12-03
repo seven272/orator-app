@@ -1,9 +1,7 @@
-import { v4 as uuidv4 } from 'uuid'
-import axios from 'axios'
 import Event from '../models/Event.js'
 import Order from '../models/Order.js'
 
-const YOOKASSA_API_URL = 'https://api.yookassa.ru/v3/payments'
+
 
 // 1. Получить список мероприятий (витрина Афиши с optionalAuth)
 const getEventsList = async (req, res) => {
@@ -98,12 +96,19 @@ const getEventById = async (req, res) => {
     }
 
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
-    const activePendingCount = await Order.countDocuments({
+    const pendingQuery = {
       typeOrder: 'event_ticket',
       itemCode: event._id.toString(),
       status: 'created',
       createdAt: { $gt: fifteenMinutesAgo },
-    })
+    }
+
+    // Исключаем собственный зависший заказ пользователя из счетчика занятых мест
+    if (req.userId) {
+      pendingQuery.userId = { $ne: req.userId }
+    }
+
+    const activePendingCount = await Order.countDocuments(pendingQuery)
 
     const takenSeats = event.participants.length + activePendingCount
     const availableSeats = Math.max(0, event.maxSeats - takenSeats)
@@ -141,21 +146,17 @@ const getEventById = async (req, res) => {
     })
   } catch (error) {
     console.error('Ошибка при получении мероприятия:', error)
-    return res
-      .status(500)
-      .json({
-        success: false,
-        message: 'Не удалось загрузить мероприятие',
-      })
+    return res.status(500).json({
+      success: false,
+      message: 'Не удалось загрузить мероприятие',
+    })
   }
 }
 
-// 3. Записаться на мероприятие или создать платеж в ЮKassa (с checkAuth)
-// Единая точка входа: бесплатная запись или создание платежа в ЮKassa (с checkAuth)
+// Запись только на БЕСПЛАТНЫЕ мероприятия (платные идут через /api/pay/create-payment)
 const registerOrCreateEventPayment = async (req, res) => {
   try {
     const { id } = req.params
-    const { isVk } = req.body
     const userId = req.userId
 
     const event = await Event.findById(id)
@@ -165,122 +166,54 @@ const registerOrCreateEventPayment = async (req, res) => {
         .json({ success: false, message: 'Мероприятие не найдено' })
     }
 
+    if (event.priceRub > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Для платных мероприятий используйте оплату через ЮKassa',
+      })
+    }
+
     // 1. Проверяем, не записан ли пользователь уже
     const alreadyRegistered = event.participants.some(
       (p) => p.userId.toString() === userId.toString(),
     )
     if (alreadyRegistered) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: 'Вы уже записаны на это мероприятие',
-        })
+      return res.status(400).json({
+        success: false,
+        message: 'Вы уже записаны на это мероприятие',
+      })
     }
 
-    // 2. Считаем свободные места (подтвержденные + заказы 'created' за последние 15 минут)
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
-    const activePendingCount = await Order.countDocuments({
-      typeOrder: 'event_ticket',
-      itemCode: event._id.toString(),
-      status: 'created',
-      createdAt: { $gt: fifteenMinutesAgo },
-    })
-
-    if (
-      event.participants.length + activePendingCount >=
-      event.maxSeats
-    ) {
+    // 2. Проверяем свободные места
+    if (event.participants.length >= event.maxSeats) {
       return res.status(400).json({
         success: false,
         message: 'К сожалению, свободных мест больше нет',
       })
     }
 
-    // 3. СЦЕНАРИЙ А: Бесплатное мероприятие
-    if (event.priceRub === 0) {
-      event.participants.push({
-        userId,
-        registeredAt: new Date(),
-        attended: false,
-      })
-      await event.save()
-
-      return res.json({
-        success: true,
-        isFree: true,
-        message: 'Вы успешно записаны на мероприятие!',
-      })
-    }
-
-    // 4. СЦЕНАРИЙ Б: Платное мероприятие — создаем запись в вашей модели Order
-    const idempotenceKey = uuidv4()
-    const shopId = String(process.env.YOOKASSA_SHOP_ID).trim()
-    const secretKey = String(process.env.YOOKASSA_SECRET_KEY).trim()
-    const auth = Buffer.from(`${shopId}:${secretKey}`).toString(
-      'base64',
-    )
-
-    const returnUrl = isVk
-      ? `https://vk.ru{event._id}`
-      : `https://govorix.ru{event._id}`
-
-    const order = await Order.create({
-      orderId: idempotenceKey,
+    // 3. Записываем на бесплатное мероприятие
+    event.participants.push({
       userId,
-      typeOrder: 'event_ticket',
-      itemCode: event._id.toString(),
-      paymentMethod: 'yookassa',
-      amount: parseFloat(event.priceRub),
-      status: 'created',
+      registeredAt: new Date(),
+      attended: false,
     })
+    await event.save()
 
-    // 5. Запрос к API ЮKassa в точном соответствии с вашим вебхуком
-    const response = await axios.post(
-      YOOKASSA_API_URL,
-      {
-        amount: {
-          value: event.priceRub.toFixed(2),
-          currency: 'RUB',
-        },
-        capture: true,
-        confirmation: {
-          type: 'redirect',
-          return_url: returnUrl,
-        },
-        description: `Билет на мероприятие «${event.title}» в Govorix`,
-        metadata: {
-          mongoOrderId: order._id.toString(),
-          dbUserId: userId.toString(),
-          typeOrder: 'event_ticket',
-          itemCode: event._id.toString(),
-        },
-      },
-      {
-        headers: {
-          Authorization: `Basic ${auth}`,
-          'Idempotence-Key': idempotenceKey,
-          'Content-Type': 'application/json',
-        },
-      },
-    )
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-      isFree: false,
-      confirmationUrl: response.data.confirmation.confirmation_url,
+      isFree: true,
+      message: 'Вы успешно записаны на мероприятие!',
     })
   } catch (error) {
-    console.error(
-      'Event Payment Create Error:',
-      error.response?.data || error.message,
-    )
+    console.error('Event Free Registration Error:', error.message)
     return res.status(500).json({
       success: false,
-      message: 'Ошибка формирования платежа через ЮKassa',
+      message: 'Ошибка при записи на мероприятие',
     })
   }
 }
+
 
 const createEvent = async (req, res) => {
   try {

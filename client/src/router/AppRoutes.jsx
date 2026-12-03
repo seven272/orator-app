@@ -104,7 +104,7 @@ const router = createHashRouter([
               },
             ],
           },
-           {
+           { 
             path: 'hub',
             element: <EducationHubLayout />,
             children: [

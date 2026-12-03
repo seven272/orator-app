@@ -42,7 +42,7 @@ router.get('/merch-orders', checkAuth, checkAdmin, getMerchOrders)
 router.delete('/delete-user/:id', checkAuth, checkAdmin, deleteUser)
 router.patch(
   '/toggle-status-merch/:orderId',
-  checkAuth,
+  checkAuth, 
   checkAdmin,
   toggleStatusMerch,
 )

@@ -5,14 +5,14 @@ import { FaCrown, FaVk } from 'react-icons/fa'
 import { IoMdArrowRoundForward } from 'react-icons/io'
 import { message } from 'antd'
 
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import { closeLevelUpModal } from '../../../redux/slices/vkSlice'
 import { shareLevelUpToStory } from '../../../utils/vk-utils/vkShareStory'
 import styles from './LevelUpModal.module.css'
 
 const LevelUpModal = () => {
   const dispatch = useDispatch()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
   const [isSharing, setIsSharing] = useState(false)
 
   const { isLevelUpModalOpen, levelUpData } = useSelector(

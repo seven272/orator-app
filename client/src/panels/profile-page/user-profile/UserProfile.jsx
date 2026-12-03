@@ -1,4 +1,3 @@
-
 import { useSelector, useDispatch } from 'react-redux'
 import { Modal as AntdModal } from 'antd' // Импортируем Modal из antd с алиасом, чтобы не путать с вашим UI Modal
 import { ExclamationCircleFilled } from '@ant-design/icons' // Опционально: красивая иконка предупреждения
@@ -13,16 +12,16 @@ import AccountMergeContent from './account-merge-content/AccountMergeContent'
 import ProfileCard from './profile-card/ProfileCard'
 import ProfileForm from './profile-form/ProfileForm'
 import ProfileConnections from './profile-connections/ProfileConnections'
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import { useViralModalTrigger } from '../../../hooks/useViralModalTrigger'
 
 import styles from './UserProfile.module.css'
 
 const UserProfile = () => {
   const dispatch = useDispatch()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
 
-   // Контролирует 3 дня кулдауна через VK Storage строго на экране Профиля [INDEX]
+  // Контролирует 3 дня кулдауна через VK Storage строго на экране Профиля [INDEX]
   useViralModalTrigger()
 
   const { user, isLoading, error, mergeConflict } = useSelector(
@@ -39,7 +38,7 @@ const UserProfile = () => {
       ),
       content:
         'Чтобы войти снова, потребуются ваши данные авторизации.',
-      okText: 'Выйти', 
+      okText: 'Выйти',
       okType: 'danger',
       cancelText: 'Отмена',
       centered: true, // Красивое центрирование по экрану (особенно на мобильных)
@@ -48,7 +47,6 @@ const UserProfile = () => {
       },
     })
   }
-
 
   if (isLoading && !user) return null
 
@@ -75,8 +73,6 @@ const UserProfile = () => {
           </button>
         </div>
       )}
-
-    
 
       <Modal
         active={mergeConflict !== null}

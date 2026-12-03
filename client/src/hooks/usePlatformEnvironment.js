@@ -11,7 +11,7 @@ import { useMemo } from 'react'
  *   platformKey: string         // Единый ключ среды для матрицы PaymentPolicy ('web' | 'vk_web' | 'vk_native_mobile' | 'telegram' | 'rustore')
  * }
  */
-const useVkEnvironment = () => {
+const usePlatformEnvironment = () => {
   return useMemo(() => {
     // Защита при SSR или запуске вне браузерного окружения
     if (typeof window === 'undefined') {
@@ -92,4 +92,4 @@ const useVkEnvironment = () => {
   }, [])
 }
 
-export { useVkEnvironment }
+export { usePlatformEnvironment }

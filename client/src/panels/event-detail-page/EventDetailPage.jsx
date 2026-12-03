@@ -1,6 +1,10 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate, useParams } from 'react-router-dom'
+import {
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import { Spin, Result, Button, message } from 'antd'
 import {
@@ -18,7 +22,16 @@ import {
   fetchRegisterForEvent,
   clearCurrentEvent,
 } from '../../redux/slices/educationHubSlice'
-import { checkIsAuth, checkIsVkGuest } from '../../redux/slices/authSlice'
+import {
+  fetchPaymentLink,
+  fetchGetPaymentPolicy,
+} from '../../redux/slices/paymentSlice'
+import {
+  checkIsAuth,
+  checkIsVkGuest,
+} from '../../redux/slices/authSlice'
+import { usePlatformEnvironment } from '../../hooks/usePlatformEnvironment'
+import { resolvePaymentPolicy } from '../../utils/paymentPolicy'
 import {
   formatEventFullDate,
   formatEventTime,
@@ -32,6 +45,7 @@ import styles from './EventDetailPage.module.css'
 
 const EventDetailPage = () => {
   const { id } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
@@ -39,10 +53,32 @@ const EventDetailPage = () => {
   const isVkGuest = useSelector(checkIsVkGuest)
   const { user: authUser } = useSelector((state) => state.auth)
 
-  const { currentEvent, isLoadingDetail, isSubmitting, error } = useSelector(
-    (state) => state.educationHub
+  const { currentEvent, isLoadingDetail, isSubmitting, error } =
+    useSelector((state) => state.educationHub)
+  const {
+    loading: isPaymentLoading,
+    paymentRules,
+    isPolicyLoaded,
+  } = useSelector((state) => state.payment)
+
+  const { isVkEnvironment, platformKey } = usePlatformEnvironment()
+  const { canUseYookassa, restrictionMessage } = resolvePaymentPolicy(
+    platformKey,
+    paymentRules,
+    'event_ticket',
   )
 
+  const isPaymentCheck = searchParams.get('payment_check') === '1'
+  const [isCheckingPayment, setIsCheckingPayment] = useState(false)
+
+  // Подгружаем правила оплаты, если они еще не в сторе
+  useEffect(() => {
+    if (!isPolicyLoaded) {
+      dispatch(fetchGetPaymentPolicy())
+    }
+  }, [dispatch, isPolicyLoaded])
+
+  // Загружаем данные мероприятия
   useEffect(() => {
     if (id) {
       dispatch(fetchGetEventById(id))
@@ -52,40 +88,113 @@ const EventDetailPage = () => {
     }
   }, [dispatch, id])
 
-  const detectIsVkEnvironment = () => {
-    const search = window.location.search || ''
-    return (
-      search.includes('vk_app_id') ||
-      isVkGuest ||
-      authUser?.registeredFrom === 'vk'
-    )
-  }
+  // Короткий поллинг при возврате с ЮKassa (?payment_check=1)
+  useEffect(() => {
+    if (!isPaymentCheck || !id || !isAuth) {
+      return
+    }
+
+    // Если вебхук уже успел сработать до первой загрузки — сразу завершаем проверку
+    if (currentEvent?.isRegistered) {
+      setIsCheckingPayment(false)
+      message.success('Оплата подтверждена! Билет оформлен.')
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('payment_check')
+      setSearchParams(nextParams, { replace: true })
+      return
+    }
+
+    setIsCheckingPayment(true)
+    let attempts = 0
+    const maxAttempts = 6
+
+    const intervalId = setInterval(() => {
+      attempts += 1
+      dispatch(fetchGetEventById(id))
+
+      if (attempts >= maxAttempts) {
+        clearInterval(intervalId)
+        setIsCheckingPayment(false)
+        const nextParams = new URLSearchParams(searchParams)
+        nextParams.delete('payment_check')
+        setSearchParams(nextParams, { replace: true })
+      }
+    }, 2000)
+
+    return () => {
+      clearInterval(intervalId)
+    }
+  }, [
+    isPaymentCheck,
+    id,
+    isAuth,
+    currentEvent?.isRegistered,
+    dispatch,
+    searchParams,
+    setSearchParams,
+  ])
 
   const handleRegisterOrPay = async () => {
     if (!isAuth) {
-      message.info('Войдите или создайте аккаунт, чтобы оформить билет')
+      message.info(
+        'Войдите или создайте аккаунт, чтобы оформить билет',
+      )
       navigate('/auth')
       return
     }
 
+    // Сценарий А: Бесплатное мероприятие
+    if (currentEvent.priceRub === 0) {
+      try {
+        const res = await dispatch(
+          fetchRegisterForEvent({ eventId: currentEvent._id }),
+        ).unwrap()
+
+        if (res.isFree) {
+          message.success(
+            res.message || 'Вы успешно записаны на мероприятие!',
+          )
+          dispatch(fetchGetEventById(currentEvent._id))
+        }
+      } catch (err) {
+        message.error(err?.message || 'Не удалось оформить участие')
+      }
+      return
+    }
+
+    // Сценарий Б: Платное мероприятие через единый шлюз ЮKassa
+    if (!canUseYookassa) {
+      message.warning(restrictionMessage)
+      return
+    }
+
     try {
-      const isVk = detectIsVkEnvironment()
-      const res = await dispatch(
-        fetchRegisterForEvent({ eventId: currentEvent._id, isVk })
+      const isVk =
+        isVkEnvironment ||
+        isVkGuest ||
+        authUser?.registeredFrom === 'vk'
+
+      const confirmationUrl = await dispatch(
+        fetchPaymentLink({
+          typeOrder: 'event_ticket',
+          itemCode: currentEvent._id,
+          isVk,
+        }),
       ).unwrap()
 
-      if (res.isFree) {
-        message.success(res.message || 'Вы успешно записаны на мероприятие!')
-        dispatch(fetchGetEventById(currentEvent._id))
-      } else if (res.confirmationUrl) {
-        window.location.assign(res.confirmationUrl)
+      if (confirmationUrl) {
+        window.location.assign(confirmationUrl)
       }
     } catch (err) {
-      message.error(err?.message || 'Не удалось оформить участие')
+      const errorText =
+        typeof err === 'string'
+          ? err
+          : err?.message || 'Ошибка формирования платежа'
+      message.error(errorText)
     }
   }
 
-  if (isLoadingDetail) {
+  if (isLoadingDetail && !currentEvent) {
     return (
       <div className={styles.center_box}>
         <Spin size="large" />
@@ -99,9 +208,14 @@ const EventDetailPage = () => {
         <Result
           status="404"
           title="Мероприятие не найдено"
-          subTitle={error || 'Возможно, встреча уже прошла или была отменена.'}
+          subTitle={
+            error || 'Возможно, встреча уже прошла или была отменена.'
+          }
           extra={
-            <Button type="primary" onClick={() => navigate('/hub/events')}>
+            <Button
+              type="primary"
+              onClick={() => navigate('/hub/events')}
+            >
               Вернуться в Афишу
             </Button>
           }
@@ -143,7 +257,11 @@ const EventDetailPage = () => {
       <article className={styles.event_card}>
         {coverImage && (
           <div className={styles.cover_wrap}>
-            <img src={coverImage} alt={title} className={styles.cover_img} />
+            <img
+              src={coverImage}
+              alt={title}
+              className={styles.cover_img}
+            />
           </div>
         )}
 
@@ -166,7 +284,8 @@ const EventDetailPage = () => {
 
           {isRegistered && (
             <span className={styles.ticket_active_badge}>
-              <TbCheck size={15} /> {isPast ? 'Вы участвовали' : 'Билет оформлен'}
+              <TbCheck size={15} />{' '}
+              {isPast ? 'Вы участвовали' : 'Билет оформлен'}
             </span>
           )}
         </div>
@@ -188,7 +307,9 @@ const EventDetailPage = () => {
           <div className={styles.info_item}>
             <TbClock size={18} className={styles.info_icon} />
             <div>
-              <span className={styles.info_label}>Начало и длительность</span>
+              <span className={styles.info_label}>
+                Начало и длительность
+              </span>
               <span className={styles.info_value}>
                 {formatEventTime(startDate)} ({durationMinutes} мин)
               </span>
@@ -233,7 +354,10 @@ const EventDetailPage = () => {
         isRegistered={isRegistered}
         isPast={isPast}
         isSoldOut={isSoldOut}
-        isSubmitting={isSubmitting}
+        isSubmitting={isSubmitting || isPaymentLoading}
+        isCheckingPayment={isCheckingPayment}
+        canUseYookassa={canUseYookassa}
+        restrictionMessage={restrictionMessage}
         onNavigateAuth={() => navigate('/auth')}
         onRegisterOrPay={handleRegisterOrPay}
       />

@@ -21,7 +21,7 @@ const createPaymentYookassa = async (req, res) => {
     let description = ''
 
     let targetPage = '/'
-    if (typeOrder === 'courses') targetPage = 'courses'
+    if (typeOrder === 'course_purchase') targetPage = 'courses'
     if (typeOrder === 'premium_subscription') targetPage = 'profile'
     if (typeOrder === 'event_ticket')
       targetPage = `hub/events/${itemCode}`
@@ -71,9 +71,21 @@ const createPaymentYookassa = async (req, res) => {
           .json({ message: 'Вы уже записаны на это мероприятие' })
       }
 
-      // Проверяем свободные места (подтвержденные + заказы 'created' за последние 15 минут)
+      // Защита от самоблокировки места: закрываем старые незавершенные заказы ЭТОГО ЖЕ пользователя
+      await Order.updateMany(
+        {
+          userId,
+          typeOrder: 'event_ticket',
+          itemCode: eventDoc._id.toString(),
+          status: 'created',
+        },
+        { $set: { status: 'failed' } },
+      )
+
+      // Проверяем свободные места (подтвержденные + чужие заказы 'created' за последние 15 минут)
       const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
       const activePendingCount = await Order.countDocuments({
+        userId: { $ne: userId },
         typeOrder: 'event_ticket',
         itemCode: eventDoc._id.toString(),
         status: 'created',
@@ -163,7 +175,11 @@ const handleWebhookYookassa = async (req, res) => {
 
     if (event === 'payment.succeeded') {
       const { mongoOrderId, dbUserId, typeOrder, itemCode } =
-        object.metadata
+        object.metadata || {}
+
+      if (!mongoOrderId) {
+        return res.status(400).send('Missing metadata')
+      }
 
       // 1. Атомарно обновляем статус заказа
       const order = await Order.findByIdAndUpdate(
@@ -184,7 +200,7 @@ const handleWebhookYookassa = async (req, res) => {
         const product = PREMIUM_PRODUCTS[itemCode]
         const expiresAt = new Date()
         expiresAt.setDate(
-          expiresAt.getDate() + (product.durationDays || 30),
+          expiresAt.getDate() + (product?.durationDays || 30),
         )
 
         await User.findByIdAndUpdate(dbUserId, {
@@ -193,7 +209,7 @@ const handleWebhookYookassa = async (req, res) => {
         })
       } else if (typeOrder === 'course_purchase') {
         await User.findByIdAndUpdate(dbUserId, {
-          $addToSet: { activePurchasedCourses: itemCode }, // addToSet защищает от дублирования кода курса
+          $addToSet: { activePurchasedCourses: itemCode },
         })
       } else if (typeOrder === 'event_ticket') {
         const eventDoc = await Event.findById(itemCode)
@@ -211,7 +227,18 @@ const handleWebhookYookassa = async (req, res) => {
           }
         }
       }
+    } else if (event === 'payment.canceled') {
+      const { mongoOrderId } = object.metadata || {}
+
+      if (mongoOrderId) {
+        // Освобождаем бронь места сразу при отмене платежа, если заказ еще не завершен
+        await Order.findOneAndUpdate(
+          { _id: mongoOrderId, status: 'created' },
+          { status: 'failed' },
+        )
+      }
     }
+
     // ЮKassa всегда ожидает 200 OK
     res.status(200).send('OK')
   } catch (error) {
@@ -361,8 +388,6 @@ const handleVkPaymentWebhook = async (req, res) => {
     })
   }
 }
-
-
 
 export {
   createPaymentYookassa,

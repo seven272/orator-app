@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FaVk } from 'react-icons/fa'
 import { message } from 'antd'
 import Spinner from '../../../UI/spinner/Spinner'
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import { shareAiExerciseResultToStory } from '../../../utils/vk-utils/vkShareStory'
 import ExerciseButton from '../exercise-buttons/ExerciseButton'
 import styles from './ExerciseResult.module.css'
@@ -124,7 +124,7 @@ const ExerciseResult = ({
   title = 'Упражнение завершено',
   verdictSubtitle = 'Вердикт ИИ-судьи:',
 }) => {
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
 
   const [isSharing, setIsSharing] = useState(false)
 

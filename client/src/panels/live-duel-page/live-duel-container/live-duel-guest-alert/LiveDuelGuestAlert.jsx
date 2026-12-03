@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { FiLock, FiUserPlus, FiArrowLeft } from 'react-icons/fi'
 import { message } from 'antd'
 
-import { useVkEnvironment } from '../../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import {
   fetchVkRegister,
   checkIsVkGuest,
@@ -14,11 +14,10 @@ import styles from './LiveDuelGuestAlert.module.css'
 const LiveDuelGuestAlert = () => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
 
   // Динамически определяем, является ли гость пользователем из экосистемы ВК
   const isVkGuest = useSelector(checkIsVkGuest)
- 
 
   // Главное целевое действие компонента
   const handleActionClick = async () => {

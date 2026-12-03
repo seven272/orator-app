@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import bridge from '@vkontakte/vk-bridge'
 
-import { useVkEnvironment } from './useVkEnvironment'
+import { usePlatformEnvironment } from './usePlatformEnvironment'
 import { openViralModal } from '../redux/slices/vkSlice'
 
 /**
@@ -12,7 +12,7 @@ import { openViralModal } from '../redux/slices/vkSlice'
  */
 const useViralModalTrigger = () => {
   const dispatch = useDispatch()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
 
   // Запрашиваем состояние авторизации и ВК-квестов
   const { user, isVkGuest, isLoading } = useSelector(

@@ -18,13 +18,13 @@ import {
   checkIsVkGuest,
   fetchVkRegister,
 } from '../../redux/slices/authSlice'
-import { useVkEnvironment } from '../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../hooks/usePlatformEnvironment'
 
 const ExercisePremiumPreviewPage = () => {
   const { alias } = useParams()
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
   const [showTheory, setShowTheory] = useState(false)
 
   const isAuth = useSelector(checkIsAuth)
@@ -77,7 +77,7 @@ const ExercisePremiumPreviewPage = () => {
         </button>
       )
     } else if (userIsPremium && isAuth) {
-       return (
+      return (
         <button
           type="button"
           className={styles.custom_btn_buy}
@@ -86,8 +86,7 @@ const ExercisePremiumPreviewPage = () => {
           В тренажер
         </button>
       )
-    }
-    else {
+    } else {
       return (
         <button
           type="button"

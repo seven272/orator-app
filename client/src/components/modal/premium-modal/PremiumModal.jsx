@@ -2,7 +2,10 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { message } from 'antd'
 import bridge from '@vkontakte/vk-bridge'
-import { IoCloseOutline, IoInformationCircleOutline } from 'react-icons/io5'
+import {
+  IoCloseOutline,
+  IoInformationCircleOutline,
+} from 'react-icons/io5'
 import { FaCrown, FaBoltLightning } from 'react-icons/fa6'
 import { HiSparkles, HiMiniQueueList } from 'react-icons/hi2'
 
@@ -15,7 +18,7 @@ import {
   fetchGetPaymentPolicy,
   clearPaymentState,
 } from '../../../redux/slices/paymentSlice'
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import { resolvePaymentPolicy } from '../../../utils/paymentPolicy'
 import { PREMIUM_TARIFFS } from '../../../constants/premiumTariffs'
 import styles from './PremiumModal.module.css'
@@ -43,15 +46,18 @@ const PREMIUM_BENEFITS = [
 
 const PremiumModal = () => {
   const dispatch = useDispatch()
-  const { isVkEnvironment, platformKey } = useVkEnvironment()
+  const { isVkEnvironment, platformKey } = usePlatformEnvironment()
 
   const isPremiumModalOpen = useSelector(
     (state) => state.profile.isPremiumModalOpen,
   )
-  const { paymentRules, isPolicyLoaded } = useSelector((state) => state.payment)
+  const { paymentRules, isPolicyLoaded } = useSelector(
+    (state) => state.payment,
+  )
 
   const [loading, setLoading] = useState(false)
-  const [activeTariffCode, setActiveTariffCode] = useState('premium_30d')
+  const [activeTariffCode, setActiveTariffCode] =
+    useState('premium_30d')
 
   const currentTariff = PREMIUM_TARIFFS[activeTariffCode]
 

@@ -9,7 +9,7 @@ import {
   fetchPaymentLink,
   clearPaymentState,
 } from '../../../redux/slices/paymentSlice'
-import { useVkEnvironment } from '../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
 import styles from './CourseCheckoutModal.module.css'
 
 const CourseCheckoutModal = ({
@@ -20,13 +20,12 @@ const CourseCheckoutModal = ({
 }) => {
   const dispatch = useDispatch()
   const [isBuying, setIsBuying] = useState(false)
-  const { isVkEnvironment, vkPlatform } = useVkEnvironment()
+  const { isVkEnvironment, vkPlatform } = usePlatformEnvironment()
   const isPaymentAllowedInVk = ['desktop_web', 'mobile_web'].includes(
     vkPlatform,
   )
   const canShowBuyButton = !isVkEnvironment || isPaymentAllowedInVk
   const canShowWarningText = false
-
 
   // Блокируем скролл страницы при открытии окна
   useEffect(() => {
@@ -48,7 +47,7 @@ const CourseCheckoutModal = ({
     setIsBuying(true)
 
     try {
-      const  confirmationUrl  = await dispatch(
+      const confirmationUrl = await dispatch(
         fetchPaymentLink({
           typeOrder: 'course_purchase',
           itemCode: courseCode,
@@ -162,9 +161,7 @@ const CourseCheckoutModal = ({
                 onClick={handlePaymentSubmit}
                 disabled={isBuying}
               >
-                {isBuying
-                    ? 'Загрузка...'
-                    : 'Оплатить'}
+                {isBuying ? 'Загрузка...' : 'Оплатить'}
               </button>
             ) : (
               <button
@@ -183,7 +180,8 @@ const CourseCheckoutModal = ({
 
           {!canShowBuyButton && canShowWarningText && (
             <span className={styles.checkout_vk_warning}>
-                 * Пожалуйста, откройте приложение в компьютерной версии или перейдите на сайт govorix.ru для оплаты подписки.
+              * Пожалуйста, откройте приложение в компьютерной версии
+              или перейдите на сайт govorix.ru для оплаты подписки.
             </span>
           )}
         </div>

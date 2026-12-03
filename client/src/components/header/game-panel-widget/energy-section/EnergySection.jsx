@@ -11,13 +11,13 @@ import {
 } from '../../../../redux/slices/authSlice'
 import { openViralModal } from '../../../../redux/slices/vkSlice'
 import { openGuestOffer } from '../../../../redux/slices/exerciseSlice'
-import { useVkEnvironment } from '../../../../hooks/useVkEnvironment'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import styles from './EnergySection.module.css'
 
 const EnergySection = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
-  const { isVkEnvironment } = useVkEnvironment()
+  const { isVkEnvironment } = usePlatformEnvironment()
 
   // Автономно запрашиваем данные напрямую из Redux
   const isAuth = useSelector(checkIsAuth)
@@ -30,11 +30,15 @@ const EnergySection = () => {
     isVkGuest || !isAuth
       ? 3
       : (profileUser?.dailyEnergy?.allowed ?? 15)
-  const currentEnergy = Math.max(0, allowed - (profileUser?.dailyEnergy?.used ?? 0))
+  const currentEnergy = Math.max(
+    0,
+    allowed - (profileUser?.dailyEnergy?.used ?? 0),
+  )
   const isEmpty = currentEnergy <= 0
-  const percentage = allowed > 0 
-    ? Math.min(100, Math.max(0, (currentEnergy / allowed) * 100)) 
-    : 0
+  const percentage =
+    allowed > 0
+      ? Math.min(100, Math.max(0, (currentEnergy / allowed) * 100))
+      : 0
 
   // Динамический расчет всплывающих подсказок и действий при клике [INDEX]
   const { energyTooltip, energyClickAction } = useMemo(() => {
