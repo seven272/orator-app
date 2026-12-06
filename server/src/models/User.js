@@ -19,17 +19,24 @@ const userSchema = new mongoose.Schema(
 
     // Внешние ID (для будущего расширения)
     vkId: { type: String, unique: true, sparse: true },
+    telegramId: { type: String, unique: true, sparse: true },
     googleId: { type: String, unique: true, sparse: true },
     // Способ авторизации (основной на момент регистрации)
     authProvider: {
       type: String,
-      enum: ['local', 'vk', 'google'],
+      enum: ['local', 'vk', 'telegram', 'google'],
       default: 'local',
     },
     // Платформа, на которой аккаунт был создан
     registeredFrom: {
       type: String,
-      enum: ['site', 'vk', 'android'],
+      enum: [
+        'site',
+        'vk',
+        'telegram',
+        'rustore',
+        'google_play',
+      ],
       default: 'site',
     },
     // --- СЛУЖЕБНЫЕ ДАННЫЕ СОЦСЕТЕЙ ---
@@ -47,6 +54,18 @@ const userSchema = new mongoose.Schema(
           communityJoin: { type: Boolean, default: false }, // Вступление в паблик
         },
       },
+      telegram: {
+        username: String,
+        firstName: String,
+        lastName: String,
+        avatar: String,
+        allowsWriteToPm: { type: Boolean, default: false }, // Разрешил ли бот писать в ЛС (важно для пушей/напоминаний о стрике!)
+        viralBonusesClaimed: {
+          channelJoin: { type: Boolean, default: false }, // Подписка на ТГ-канал
+          homeScreen: { type: Boolean, default: false }, // Добавление на главный экран телефона
+        },
+      },
+
       google: {
         firstName: String,
         lastName: String,
