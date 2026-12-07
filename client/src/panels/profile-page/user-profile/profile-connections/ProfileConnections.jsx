@@ -1,17 +1,17 @@
-/* eslint-disable react/prop-types */
 import React from 'react'
 import { useSelector } from 'react-redux'
 import { MdOutlineManageAccounts } from 'react-icons/md'
 
 import EmailBindRow from './email-bind-row/EmailBindRow'
 import VkConnectionRow from './vk-connection-row/VkConnectionRow'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import styles from './ProfileConnections.module.css'
 
 const ProfileConnections = () => {
   const { user, isLoading } = useSelector((state) => state.auth)
-  
-  // Проверка среды запуска (VK Mini Apps / обычный сайт)
-  const isInsideVkParams = window.location.search.includes('vk_user_id')
+  const { isVkEnvironment, isTelegramEnvironment } = usePlatformEnvironment()
+
+  const isMiniApp = isVkEnvironment || isTelegramEnvironment
 
   return (
     <div className={styles.connections_block}>
@@ -20,11 +20,11 @@ const ProfileConnections = () => {
         Управление аккаунтами
       </h5>
 
-      {/* КЕЙС 1: Пользователь из ВК, у него ЕЩЕ НЕТ почты */}
+      {/* КЕЙС 1: Пользователь из соцсети (ВК или Telegram), у него ЕЩЕ НЕТ почты */}
       {!user?.email && <EmailBindRow user={user} />}
 
-      {/* КЕЙС 2: Пользователь из ВК, и у него УЖЕ ЕСТЬ почта (показываем статус внутри ВК) */}
-      {user?.vkId && user?.email && isInsideVkParams && (
+      {/* КЕЙС 2: Пользователь из Mini App, и у него УЖЕ ЕСТЬ почта */}
+      {user?.email && isMiniApp && (
         <div className={styles.success_status_row}>
           <span className={styles.status_connected}>
             🔒 Доступы для сайта (email/пароль) созданы успешно ✅
@@ -32,8 +32,8 @@ const ProfileConnections = () => {
         </div>
       )}
 
-      {/* КЕЙС 3: Блок связи с ВК (Отображается ТОЛЬКО при заходе со стационарного Сайта) */}
-      {!isInsideVkParams && (
+      {/* КЕЙС 3: Блок связи с ВК (Отображается ТОЛЬКО вне мини-приложений ВК и Telegram) */}
+      {!isMiniApp && (
         <VkConnectionRow user={user} isLoading={isLoading} />
       )}
     </div>

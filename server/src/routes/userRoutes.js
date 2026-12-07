@@ -9,6 +9,8 @@ import {
   vkWebsiteAuth,
   vkAuth,
   vkRegister,
+  tgAuth,
+    tgRegister,
   linkEmailToVkAccount,
   linkVkToEmailAccount,
   mergeAccounts,
@@ -21,6 +23,7 @@ import {
 } from '../middlewares/authMiddleware.js'
 //middleware авторизации VK
 import { verifyVkSignature } from '../middlewares/vkLaunchParamsAuth.js'
+import {verifyTelegramSignature} from '../middlewares/verifyTelegramSignature.js'
 
 const router = new Router()
 
@@ -49,6 +52,8 @@ router.put('/update-profile', checkAuth, updateProfile)
 router.post('/vk-website-auth', vkWebsiteAuth)
 router.post('/vk-auth', verifyVkSignature, vkAuth)
 router.post('/vk-register', verifyVkSignature, vkRegister)
+router.post('/tg-auth', verifyTelegramSignature, tgAuth)
+router.post('/tg-register', verifyTelegramSignature, tgRegister)
 router.post(
   '/link-email',
   checkAuth,

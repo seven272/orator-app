@@ -12,18 +12,20 @@ import GamePanelWidget from './game-panel-widget/GamePanelWidget' // Импор�
 import {
   checkIsAuth,
   checkIsVkGuest,
-  fetchVkRegister, 
+  checkIsTgGuest,
+  fetchVkRegister,
+  fetchTgRegister,
 } from '../../redux/slices/authSlice'
 import { syncGuestEnergy } from '../../redux/slices/profileSlice'
 import {
   getGuestEnergy,
-  setGuestEnergy,
+
 } from '../../utils/vk-utils/vkStorageEnergy'
 import logoImg from '../../assets/images/design/logo.png'
 
 const Header = () => {
   const navigate = useNavigate()
-  const dispatch = useDispatch() 
+  const dispatch = useDispatch()
 
   // Извлечение глобального стейта пользователей
   const { user: profileUser } = useSelector((state) => state.profile)
@@ -31,33 +33,30 @@ const Header = () => {
 
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
+  const isTgGuest = useSelector(checkIsTgGuest)
+  const isSocialGuest = isVkGuest || isTgGuest
+
   const [siteGuestEnergy, setSiteGuestEnergy] = useState(3)
 
   // Контроль и ленивый сброс лимитов гостя сайта [INDEX]
+  // Контроль и ленивый сброс лимитов гостя
   useEffect(() => {
     if (isAuth) return
 
     const initializeGuestEnergy = async () => {
-      const todayStr = new Date().toISOString().split('T')[0] // Формат YYYY-MM-DD
-      const savedDate = localStorage.getItem('govorix_guest_date')
-
       if (isVkGuest) {
-        // 🌐 СЦЕНАРИЙ ГОСТЯ ВК: Синхронизируем через облако ВКонтакте [INDEX]
-        if (!savedDate || savedDate !== todayStr) {
-          localStorage.setItem('govorix_guest_date', todayStr)
-          await setGuestEnergy(3) // Обнуляем в облаке ВК [INDEX]
-          setSiteGuestEnergy(3)
-          dispatch(syncGuestEnergy(3))
-        } else {
-          const currentVkEnergy = await getGuestEnergy() // Читаем из облака ВК [INDEX]
-          setSiteGuestEnergy(currentVkEnergy)
-          dispatch(syncGuestEnergy(currentVkEnergy))
-        }
+        // 🌐 СЦЕНАРИЙ ГОСТЯ ВК: Дата и баланс полностью живут в облаке ВКонтакте
+        const currentVkEnergy = await getGuestEnergy()
+        setSiteGuestEnergy(currentVkEnergy)
+        dispatch(syncGuestEnergy(currentVkEnergy))
       } else {
-        // 💻 СЦЕНАРИЙ ГОСТЯ САЙТА: Работаем через классический localStorage
+        // 💻 СЦЕНАРИЙ ГОСТЯ САЙТА И TELEGRAM: Работаем через localStorage
+        const todayStr = new Date().toISOString().split('T')[0]
+        const savedDate = localStorage.getItem('govorix_guest_date')
         const savedEnergy = localStorage.getItem(
           'govorix_guest_energy',
         )
+
         if (!savedDate || savedDate !== todayStr) {
           localStorage.setItem('govorix_guest_date', todayStr)
           localStorage.setItem('govorix_guest_energy', '3')
@@ -73,13 +72,20 @@ const Header = () => {
     }
 
     initializeGuestEnergy()
-  }, [isAuth, isVkGuest, dispatch])
+  }, [isAuth, isVkGuest, isTgGuest, dispatch])
 
   // Быстрая регистрация из ВК Mini Apps [INDEX]
-  const handleFastVkRegister = async () => {
-    const launchParams = window.location.search
+
+  // Быстрая регистрация из ВК или Telegram Mini Apps
+  const handleFastSocialRegister = async () => {
     try {
-      await dispatch(fetchVkRegister({ launchParams })).unwrap()
+      if (isVkGuest) {
+        const launchParams = window.location.search
+        await dispatch(fetchVkRegister({ launchParams })).unwrap()
+      } else if (isTgGuest) {
+        const initData = window.Telegram?.WebApp?.initData || ''
+        await dispatch(fetchTgRegister({ initData })).unwrap()
+      }
       message.success('Аккаунт успешно создан!')
     } catch (error) {
       message.error(error || 'Не удалось создать аккаунт')
@@ -108,15 +114,14 @@ const Header = () => {
           </div>
 
           <div className={styles.right_block}>
-            {/* Пробрасываем накопленные пропсы в супер-виджет [INDEX] */}
             <GamePanelWidget
               isAuth={isAuth}
-              isVkGuest={isVkGuest}
+              isVkGuest={isSocialGuest}
               profileUser={profileUser}
               siteGuestEnergy={siteGuestEnergy}
             />
 
-            {isVkGuest ? (
+            {isSocialGuest ? (
               <Tooltip
                 title="Нажмите, чтобы создать аккаунт оратора и забрать 15 ⚡ энергии!"
                 placement="bottom"
@@ -131,7 +136,7 @@ const Header = () => {
                 <button
                   type="button"
                   className={styles.vk_register_btn}
-                  onClick={handleFastVkRegister}
+                  onClick={handleFastSocialRegister}
                 >
                   <span className={styles.vk_btn_icon}>
                     <TbUserPlus size={18} />

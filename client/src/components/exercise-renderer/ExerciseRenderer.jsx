@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   checkIsAuth,
   checkIsVkGuest,
+  checkIsTgGuest,
 } from '../../redux/slices/authSlice'
 import styles from './ExerciseRenderer.module.css'
 //level1
@@ -58,21 +59,23 @@ import RhythmTransformerAi from '../exercises/level-3/rhythm-transformer-ai/Rhyt
 import FreeArtistAi from '../exercises/level-3/free-artist-ai/FreeArtistAi'
 import NesmeyanaAi from '../exercises/level-3/nesmeyana-ai/NesmeyanaAi'
 
-
 const ExerciseRenderer = ({ exercise, isDaily }) => {
   const navigate = useNavigate()
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
-  const { isLoading} = useSelector((state) => state.auth)
+  const isTgGuest = useSelector(checkIsTgGuest)
+
+  const { isLoading } = useSelector((state) => state.auth)
+
+  const isGuest = !isAuth || isVkGuest || isTgGuest
 
   //защита при переходе по прямой ссылке от неавторизованных пользователей
   useEffect(() => {
-    if (exercise?.premium && (!isAuth || isVkGuest) && !isLoading) {
+    if (exercise?.premium && isGuest && !isLoading) {
       console.log('Вы не авторизованы. Доступ к тренажеру запрещен')
       navigate('/forbidden')
     }
-
-  }, [isAuth, isVkGuest, navigate, exercise, isLoading])
+  }, [isGuest, navigate, exercise, isLoading])
 
   switch (exercise.alias) {
     case 'association':

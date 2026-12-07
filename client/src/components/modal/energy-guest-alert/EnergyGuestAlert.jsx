@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { FaRocket } from 'react-icons/fa' // Импорт стильной ракеты
+import { FaRocket } from 'react-icons/fa'
 import { closeGuestOffer } from '../../../redux/slices/exerciseSlice'
 import {
   fetchVkRegister,
+  fetchTgRegister,
   checkIsVkGuest,
+  checkIsTgGuest,
 } from '../../../redux/slices/authSlice'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
@@ -18,6 +20,8 @@ const EnergyGuestAlert = () => {
     (state) => state.exercise.isGuestOfferOpen,
   )
   const isVkGuest = useSelector(checkIsVkGuest)
+  const isTgGuest = useSelector(checkIsTgGuest)
+  const isSocialGuest = isVkGuest || isTgGuest
 
   // 🔒 Блокировка скролла страницы при открытом окне
   useEffect(() => {
@@ -37,11 +41,16 @@ const EnergyGuestAlert = () => {
   const handleActionClick = async () => {
     dispatch(closeGuestOffer())
 
-    if (isVkGuest) {
-      // 🎁 Контекст ВК: Ленивая регистрация на месте
-      const launchParams = window.location.search
+    if (isSocialGuest) {
+      // 🎁 Контекст ВК / Telegram: Ленивая регистрация в 1 клик
       try {
-        await dispatch(fetchVkRegister({ launchParams })).unwrap()
+        if (isVkGuest) {
+          const launchParams = window.location.search
+          await dispatch(fetchVkRegister({ launchParams })).unwrap()
+        } else if (isTgGuest) {
+          const initData = window.Telegram?.WebApp?.initData || ''
+          await dispatch(fetchTgRegister({ initData })).unwrap()
+        }
         message.success(
           'Аккаунт успешно создан! Доступно 15 единиц энергии.',
         )
@@ -58,11 +67,12 @@ const EnergyGuestAlert = () => {
     dispatch(closeGuestOffer())
     navigate('/exercises-all')
   }
-  
+
   const handleClickOverlay = () => {
     dispatch(closeGuestOffer())
     navigate('/exercises-all')
   }
+
   return (
     <div
       className={styles.modal_overlay}
@@ -83,7 +93,7 @@ const EnergyGuestAlert = () => {
           Вы полностью израсходовали суточный лимит гостевой энергии (
           <span
             className={
-              isVkGuest ? styles.highlight_vk : styles.highlight_blue
+              isSocialGuest ? styles.highlight_vk : styles.highlight_blue
             }
           >
             3 единицы
@@ -92,7 +102,7 @@ const EnergyGuestAlert = () => {
         </p>
 
         <p className={styles.modal_description}>
-          {isVkGuest
+          {isSocialGuest
             ? 'Создайте аккаунт в 1 клик, чтобы мгновенно расширить бак до 15 единиц энергии, открыть личный инвентарь и сохранить весь свой ораторский прогресс!'
             : 'Зарегистрируйтесь на сайте, чтобы мгновенно получить 15 единиц энергии, открыть личный инвентарь и навсегда сохранить свой ораторский прогресс!'}
         </p>
@@ -101,10 +111,10 @@ const EnergyGuestAlert = () => {
         <div className={styles.actions_stack}>
           <button
             type="button"
-            className={`${styles.base_btn} ${isVkGuest ? styles.vk_action_btn : styles.site_action_btn}`}
+            className={`${styles.base_btn} ${isSocialGuest ? styles.vk_action_btn : styles.site_action_btn}`}
             onClick={handleActionClick}
           >
-            {isVkGuest
+            {isSocialGuest
               ? '🎁 Создать аккаунт'
               : '🔑 Войти / Зарегистрироваться'}
           </button>

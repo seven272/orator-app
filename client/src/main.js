@@ -12,9 +12,13 @@ const tg = window.Telegram?.WebApp
 if (tg && tg.initData) {
   tg.ready()
   tg.expand()
-  // Запрещаем случайное закрытие свайпом вниз во время прохождения тренажеров
   if (tg.disableVerticalSwipes) {
     tg.disableVerticalSwipes()
+  }
+
+  // Сбрасываем #tgWebAppData=... на корень, чтобы HashRouter не выдавал 404
+  if (window.location.hash.includes('tgWebAppData')) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/')
   }
 }
 

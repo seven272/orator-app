@@ -3,7 +3,6 @@ import bridge from '@vkontakte/vk-bridge'
 
 import axiosInstance from '../../utils/axiosInstance'
 
-
 const fetchRegisterUser = createAsyncThunk(
   'auth/fetchRegisterUser',
   async (regData, { rejectWithValue }) => {
@@ -64,7 +63,7 @@ const fetchGetMe = createAsyncThunk(
     }
   },
 )
- 
+
 const fetchVkAuth = createAsyncThunk(
   'auth/fetchVkAuth',
   async (vkData, { rejectWithValue }) => {
@@ -119,6 +118,41 @@ const fetchVkRegister = createAsyncThunk(
       const errorMsg =
         error.response?.data?.message ||
         'Ошибка при сохранении прогресса'
+      return rejectWithValue(errorMsg)
+    }
+  },
+)
+
+// Вход через Telegram Mini App
+const fetchTgAuth = createAsyncThunk(
+  'auth/fetchTgAuth',
+  async ({ initData }, { rejectWithValue }) => {
+    try {
+      const res = await axiosInstance.post('/user/tg-auth', {
+        initData,
+      })
+      return res.data
+    } catch (error) {
+      const errorMsg =
+        error.response?.data?.message || 'Ошибка входа через Telegram'
+      return rejectWithValue(errorMsg)
+    }
+  },
+)
+
+// Регистрация (создание профиля в БД) через Telegram Mini App
+const fetchTgRegister = createAsyncThunk(
+  'auth/fetchTgRegister',
+  async ({ initData }, { rejectWithValue }) => {
+    try {
+      const res = await axiosInstance.post('/user/tg-register', {
+        initData,
+      })
+      return res.data
+    } catch (error) {
+      const errorMsg =
+        error.response?.data?.message ||
+        'Ошибка при сохранении профиля Telegram'
       return rejectWithValue(errorMsg)
     }
   },
@@ -225,10 +259,11 @@ const fetchVkWebsiteAuth = createAsyncThunk(
   },
 )
 
-const initialState = { 
+const initialState = {
   isLoading: true,
   isAdmin: false,
   isVkGuest: false,
+  isTgGuest: false,
   user: null,
   error: null,
   mergeConflict: null, // Сюда запишем { code: 'EMAIL_ALREADY_TAKEN' или 'VK_ALREADY_TAKEN', targetUserId: '...' }
@@ -260,7 +295,8 @@ const authSlice = createSlice({
         state.isLoading = false
         state.user = action.payload?.user
         state.isAdmin = action.payload?.user?.isAdmin || false
-        state.isVkGuest = false // Полноценная регистрация
+        state.isVkGuest = false
+        state.isTgGuest = false
         state.error = null
       })
       .addCase(fetchRegisterUser.rejected, (state, action) => {
@@ -279,7 +315,7 @@ const authSlice = createSlice({
         state.isLoading = false
         state.user = action.payload?.user
         state.isAdmin = action.payload?.user?.isAdmin || false
-        state.isVkGuest = false 
+        state.isVkGuest = false
         state.error = null
         const todayStr = new Date().toISOString().split('T')[0]
         localStorage.setItem('govorix_guest_date', todayStr)
@@ -302,9 +338,9 @@ const authSlice = createSlice({
         state.user = null
         state.isAdmin = false
         state.isVkGuest = false
+        state.isTgGuest = false
         state.error = null
         state.mergeConflict = null
-        
       })
       .addCase(fetchLogoutUser.rejected, (state, action) => {
         state.isLoading = false
@@ -321,7 +357,8 @@ const authSlice = createSlice({
         state.isLoading = false
         state.user = action.payload?.user
         state.isAdmin = action.payload?.user?.isAdmin || false
-        state.isVkGuest = false // Роут /me отдает только зарегистрированных юзеров из СУБД
+        state.isVkGuest = false
+        state.isTgGuest = false
         state.error = null
       })
       .addCase(fetchGetMe.rejected, (state, action) => {
@@ -329,6 +366,7 @@ const authSlice = createSlice({
         state.user = null
         state.isAdmin = false
         state.isVkGuest = false
+        state.isTgGuest = false
         state.error = action.payload
       })
 
@@ -363,12 +401,53 @@ const authSlice = createSlice({
         state.isLoading = false
         state.user = action.payload?.user
         state.isAdmin = action.payload?.user?.isAdmin || false
-        state.isVkGuest = false 
+        state.isVkGuest = false
         state.error = null
         const todayStr = new Date().toISOString().split('T')[0]
         localStorage.setItem('govorix_guest_date', todayStr)
       })
       .addCase(fetchVkRegister.rejected, (state, action) => {
+        state.isLoading = false
+        state.error = action.payload
+      })
+
+      // ==========================================
+      // ВХОД ЧЕРЕЗ TELEGRAM
+      // ==========================================
+      .addCase(fetchTgAuth.pending, (state) => {
+        state.isLoading = true
+        state.error = null
+      })
+      .addCase(fetchTgAuth.fulfilled, (state, action) => {
+        state.isLoading = false
+        state.user = action.payload?.user
+        state.isAdmin = action.payload?.user?.isAdmin || false
+        state.isTgGuest = action.payload?.isTgGuest || false
+        state.error = null
+      })
+      .addCase(fetchTgAuth.rejected, (state, action) => {
+        state.isLoading = false
+        state.isTgGuest = false
+        state.error = action.payload
+      })
+
+      // ==========================================
+      // РЕГИСТРАЦИЯ ЧЕРЕЗ TELEGRAM
+      // ==========================================
+      .addCase(fetchTgRegister.pending, (state) => {
+        state.isLoading = true
+        state.error = null
+      })
+      .addCase(fetchTgRegister.fulfilled, (state, action) => {
+        state.isLoading = false
+        state.user = action.payload?.user
+        state.isAdmin = action.payload?.user?.isAdmin || false
+        state.isTgGuest = false
+        state.error = null
+        const todayStr = new Date().toISOString().split('T')[0]
+        localStorage.setItem('govorix_guest_date', todayStr)
+      })
+      .addCase(fetchTgRegister.rejected, (state, action) => {
         state.isLoading = false
         state.error = action.payload
       })
@@ -452,6 +531,7 @@ const authSlice = createSlice({
         state.user = action.payload?.user // Записываем итоговый выбранный профиль
         state.isAdmin = action.payload?.user?.isAdmin || false
         state.isVkGuest = false // После слияния аккаунт точно постоянный
+        state.isTgGuest = false
         state.error = null
         state.mergeConflict = null // Закрываем окно слияния
       })
@@ -459,7 +539,7 @@ const authSlice = createSlice({
         state.isLoading = false
         state.error = action.payload
       })
- 
+
       // ==========================================
       // 11. АВТОРИЗАЦИЯ НА САЙТЕ ЧЕРЕЗ ВК
       // ==========================================
@@ -485,6 +565,7 @@ const authSlice = createSlice({
 const checkIsAuth = (state) => Boolean(state.auth.user)
 // Проверяет, находится ли пользователь в гостевом режиме ВК
 const checkIsVkGuest = (state) => Boolean(state.auth.isVkGuest)
+const checkIsTgGuest = (state) => state.auth.isTgGuest
 export const { clearMergeConflict } = authSlice.actions
 export {
   fetchRegisterUser,
@@ -494,11 +575,14 @@ export {
   fetchVkAuth,
   fetchVkRegister,
   fetchLinkVk,
+  fetchTgAuth,
+  fetchTgRegister,
   fetchLinkEmail,
   fetchMergeAccounts,
   fetchUpdateProfile,
   fetchVkWebsiteAuth,
   checkIsAuth,
   checkIsVkGuest,
+  checkIsTgGuest,
 }
 export default authSlice.reducer

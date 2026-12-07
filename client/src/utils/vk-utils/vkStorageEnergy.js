@@ -1,53 +1,72 @@
-// utils/vkStorageEnergy.js
+// utils/vk-utils/vkStorageEnergy.js
 import bridge from '@vkontakte/vk-bridge'
 
+const STORAGE_KEY = 'govorix_guest_energy'
+const DEFAULT_ENERGY = 3
+
+const getTodayString = () => new Date().toISOString().split('T')[0]
+
 /**
- * 1. Получение текущего баланса энергии гостя из облачного хранилища ВК
- * @returns {Promise<number>} Количество доступной энергии (по умолчанию 3)
+ * 1. Получение актуального баланса энергии гостя из облачного хранилища ВК.
+ * Автоматически выполняет ленивый сброс на 3 ед., если наступил новый день.
+ * @returns {Promise<number>} Количество доступной энергии
  */
 const getGuestEnergy = async () => {
+  const todayStr = getTodayString()
+
   try {
-    // Асинхронно запрашиваем массив ключей из облака ВК [INDEX]
     const response = await bridge.send('VKWebAppStorageGet', {
-      keys: ['govorix_guest_energy'],
+      keys: [STORAGE_KEY],
     })
 
-    // Извлекаем значение первого найденного ключа
-    const energyData = response.keys?.[0]?.value
+    const rawData = response.keys?.[0]?.value
 
-    // 🐣 КЕЙС: Гость зашел в Govorix впервые (ключ пустой или отсутствует)
-    if (!energyData || energyData.trim() === '') {
-      // Инициализируем стартовый бак на 3 единицы в облаке ВК
-      await bridge.send('VKWebAppStorageSet', {
-        key: 'govorix_guest_energy',
-        value: '3',
-      })
-      return 3
+    if (rawData && rawData.trim() !== '') {
+      try {
+        const parsed = JSON.parse(rawData)
+
+        // Если дата совпадает с сегодняшней и энергия — корректное число, возвращаем её
+        if (
+          parsed &&
+          parsed.date === todayStr &&
+          typeof parsed.energy === 'number' &&
+          !Number.isNaN(parsed.energy)
+        ) {
+          return parsed.energy
+        }
+      } catch {
+        // Если в облаке лежало старое число (например, "2" без JSON), ниже перезапишем новым форматом
+      }
     }
 
-    // Возвращаем числовое значение
-    return parseInt(energyData, 10)
+    // Ключ отсутствует, устарел (прошлый день) или в старом формате -> сбрасываем в облаке на 3 ед.
+    await setGuestEnergy(DEFAULT_ENERGY)
+    return DEFAULT_ENERGY
   } catch (error) {
     console.error(
       'Ошибка чтения VK Storage, сэйф-откат на 3 ед.:',
       error,
     )
-    // В случае сбоя API ВКонтакте даем безопасный дефолт, чтобы не блокировать игру
-    return 3
+    return DEFAULT_ENERGY
   }
 }
 
 /**
- * 2. Запись обновленного баланса энергии гостя в облачное хранилище ВК
+ * 2. Запись обновленного баланса энергии гостя и текущей даты в облачное хранилище ВК
  * @param {number} newValue - Новое количество энергии
  * @returns {Promise<boolean>} Статус успешности операции
  */
 const setGuestEnergy = async (newValue) => {
+  const todayStr = getTodayString()
+  const payload = JSON.stringify({
+    energy: Number(newValue),
+    date: todayStr,
+  })
+
   try {
-    // VK Storage принимает строго строки, принудительно приводим тип
     const response = await bridge.send('VKWebAppStorageSet', {
-      key: 'govorix_guest_energy',
-      value: String(newValue),
+      key: STORAGE_KEY,
+      value: payload,
     })
 
     return !!response.result

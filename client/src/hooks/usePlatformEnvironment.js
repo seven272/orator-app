@@ -34,6 +34,12 @@ const usePlatformEnvironment = () => {
       vkAppId || window.vkBridge || searchParams.has('vk_viewer_id'),
     )
 
+       // Глобальная проверка: открыто ли приложение внутри Telegram Mini Apps
+    const isTelegramEnvironment = Boolean(
+      window.Telegram?.WebApp?.initData &&
+        window.Telegram.WebApp.initData.length > 0,
+    )
+
     // 2. Определяем конкретную платформу ВКонтакте
     // Если параметра в URL нет (например, локальная разработка), но bridge доступен, страхуемся дефолтом 'unknown'
     let vkPlatform = null
@@ -84,6 +90,7 @@ const usePlatformEnvironment = () => {
 
     return {
       isVkEnvironment,
+      isTelegramEnvironment,
       isVkMobile,
       isVkNativeMobile,
       vkPlatform,

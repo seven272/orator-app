@@ -23,7 +23,7 @@ const fetchCompleteExercise = createAsyncThunk(
 
       // Списание энергии у неавторизованных гостей сайта / гостей ВК
       const { auth } = getState()
-      const isGuestMode = !auth.user || auth.isVkGuest
+      const isGuestMode = !auth.user || auth.isVkGuest || auth.isTgGuest
 
       if (isGuestMode) {
         const allExercisesFlat = Object.values(All_EXERCISES).flat()

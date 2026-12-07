@@ -7,8 +7,10 @@ import { All_EXERCISES } from '../../../../assets/data/exercises/exercises'
 import styles from './DailyTaskCard.module.css'
 import {
   checkIsVkGuest,
+  checkIsTgGuest,
   fetchVkRegister,
-} from '../../../../redux/slices/authSlice' // Импортируем нужные экшены/селекторы
+  fetchTgRegister,
+} from '../../../../redux/slices/authSlice'
 import { openPremiumModal } from '../../../../redux/slices/profileSlice' // На случай клика по Premium
 
 const DailyTaskCard = ({ task }) => {
@@ -29,6 +31,7 @@ const DailyTaskCard = ({ task }) => {
   // 🚀 Проверяем демо-режим напрямую в карточке для стабильности клика
   const { isDemo } = useSelector((state) => state.daily || {})
   const isVkGuest = useSelector(checkIsVkGuest)
+const isTgGuest = useSelector(checkIsTgGuest)
 
   const exerciseConfig = Object.values(All_EXERCISES)
     .flat()
@@ -39,14 +42,19 @@ const DailyTaskCard = ({ task }) => {
   const handleClick = async () => {
     // 🎲 Обработка ДЕМО-РЕЖИМА (Гость)
     if (isDemo) {
-      if (isVkGuest) {
+      if (isVkGuest || isTgGuest) {
         try {
-          // 🚀 Ленивая бесшовная регистрация для ВК-гостя прямо по клику на квест
-          await dispatch(fetchVkRegister()).unwrap()
-          // После успешного апдейта стейт обновится, и при следующем клике задание откроется
+          if (isVkGuest) {
+            const launchParams = window.location.search
+            await dispatch(fetchVkRegister({ launchParams })).unwrap()
+          } else if (isTgGuest) {
+            const initData = window.Telegram?.WebApp?.initData || ''
+            await dispatch(fetchTgRegister({ initData })).unwrap()
+          }
+          // После успешного апдейта стейт обновится, и квесты разблокируются
         } catch (err) {
           console.error(
-            'Ошибка автоматической регистрации в ВК:',
+            'Ошибка автоматической регистрации из соцсети:',
             err,
           )
         }
@@ -59,7 +67,7 @@ const DailyTaskCard = ({ task }) => {
 
     // 🔒 Клиентская обработка Premium-кликa
     if (locked) {
-      dispatch(openPremiumModal()) // Вместо console.log открываем модалку покупки подписки
+      dispatch(openPremiumModal())
       return
     }
 
@@ -67,6 +75,7 @@ const DailyTaskCard = ({ task }) => {
 
     navigate(`/exercise/${alias}?daily=true`)
   }
+
 
   const cardClasses = [
     styles.card,

@@ -16,7 +16,9 @@ import { openPremiumModal } from '../../redux/slices/profileSlice'
 import {
   checkIsAuth,
   checkIsVkGuest,
+  checkIsTgGuest,
   fetchVkRegister,
+  fetchTgRegister,
 } from '../../redux/slices/authSlice'
 import { usePlatformEnvironment } from '../../hooks/usePlatformEnvironment'
 
@@ -29,6 +31,7 @@ const ExercisePremiumPreviewPage = () => {
 
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
+  const isTgGuest = useSelector(checkIsTgGuest)
 
   const { isPremium: userIsPremium } = useSelector(
     (state) => state.profile.user,
@@ -62,6 +65,22 @@ const ExercisePremiumPreviewPage = () => {
           type="button"
           className={styles.custom_btn_buy}
           onClick={() => dispatch(fetchVkRegister())}
+        >
+          Создать профиль и оформить премиум
+        </button>
+      )
+    } else if (isTgGuest) {
+      return (
+        <button
+          type="button"
+          className={styles.custom_btn_buy}
+          onClick={() =>
+            dispatch(
+              fetchTgRegister({
+                initData: window.Telegram?.WebApp?.initData || '',
+              }),
+            )
+          }
         >
           Создать профиль и оформить премиум
         </button>

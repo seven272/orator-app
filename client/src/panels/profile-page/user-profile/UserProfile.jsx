@@ -19,7 +19,7 @@ import styles from './UserProfile.module.css'
 
 const UserProfile = () => {
   const dispatch = useDispatch()
-  const { isVkEnvironment } = usePlatformEnvironment()
+  const { isVkEnvironment, isTelegramEnvironment } = usePlatformEnvironment()
 
   // Контролирует 3 дня кулдауна через VK Storage строго на экране Профиля [INDEX]
   useViralModalTrigger()
@@ -61,7 +61,7 @@ const UserProfile = () => {
       <ProfileConnections />
 
       {/* Кнопка скрывается, если приложение запущено внутри ВКонтакте */}
-      {!isVkEnvironment && (
+      {!isVkEnvironment && !isTelegramEnvironment && (
         <div className={styles.logout_block}>
           <button
             type="button"

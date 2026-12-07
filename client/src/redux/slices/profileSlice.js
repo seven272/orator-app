@@ -12,7 +12,7 @@ import { fetchCompleteExercise } from './exerciseSlice'
 // импорт покупки курса и рестарта
 import {
   fetchActivateFakeCourse,
-  fetchRestartCourse,
+  fetchRestartCourse, 
 } from './courseSlice'
 //импорт покупки ачивок в магазине
 import { fetchPurchaseItem } from './shopSlice'
