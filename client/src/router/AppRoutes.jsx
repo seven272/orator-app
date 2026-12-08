@@ -7,7 +7,7 @@ import ExercisesLayout from '../layouts/exercises-layout/ExercisesLayout'
 import SecondaryLayout from '../layouts/secondary-layout/SecondaryLayout'
 import EducationHubLayout from '../layouts/education-hub-layout/EducationHubLayout'
 
-// 📌 Импортируем ваши страницы (панели)
+// 📌 Импортируем  страницы (панели)
 import MainPage from '../panels/main-page/MainPage'
 import AuthPage from '../panels/auth-page/AuthPage'
 import ProfilePage from '../panels/profile-page/ProfilePage'
@@ -34,6 +34,19 @@ import KnowledgePage from '../panels/knowledge-page/KnowledgePage'
 import KnowledgeDetailPage from '../panels/knowledge-detail-page/KnowledgeDetailPage'
 import EventsPage from '../panels/events-page/EventsPage'
 import EventDetailPage from '../panels/event-detail-page/EventDetailPage'
+
+// Перехватываем стартовый хэш Telegram (#tgWebAppData=...), чтобы не показывать 404
+const NotFoundOrTelegramRedirect = () => {
+  const isTgLaunch =
+    window.location.hash.includes('tgWebApp') ||
+    Boolean(window.Telegram?.WebApp?.initData)
+
+  if (isTgLaunch) {
+    return <Navigate to="/" replace />
+  }
+
+  return <NotFoundPage />
+}
 
 const router = createHashRouter([
   {
