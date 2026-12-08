@@ -136,7 +136,7 @@ const router = createHashRouter([
           //  ТАКТИЧЕСКИЙ ПЕРЕХВАТ 404:
           {
             path: '*',
-            element: <NotFoundPage />,
+            element: <NotFoundOrTelegramRedirect />,
           },
         ],
       },
