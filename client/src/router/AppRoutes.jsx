@@ -35,18 +35,6 @@ import KnowledgeDetailPage from '../panels/knowledge-detail-page/KnowledgeDetail
 import EventsPage from '../panels/events-page/EventsPage'
 import EventDetailPage from '../panels/event-detail-page/EventDetailPage'
 
-// Перехватываем стартовый хэш Telegram (#tgWebAppData=...), чтобы не показывать 404
-const NotFoundOrTelegramRedirect = () => {
-  const isTgLaunch =
-    window.location.hash.includes('tgWebApp') ||
-    Boolean(window.Telegram?.WebApp?.initData)
-
-  if (isTgLaunch) {
-    return <Navigate to="/" replace />
-  }
-
-  return <NotFoundPage />
-}
 
 const router = createHashRouter([
   {
@@ -136,7 +124,7 @@ const router = createHashRouter([
           //  ТАКТИЧЕСКИЙ ПЕРЕХВАТ 404:
           {
             path: '*',
-            element: <NotFoundOrTelegramRedirect />,
+            element: <NotFoundPage />,
           },
         ],
       },

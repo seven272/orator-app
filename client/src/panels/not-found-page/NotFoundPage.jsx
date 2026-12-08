@@ -1,11 +1,19 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
 import styles from './NotFoundPage.module.css'
 // Импортируем сгенерированную картинку
 import errorImage from '../../assets/images/other/404_bird.jpeg'
 
 const NotFoundPage = () => {
   const navigate = useNavigate()
+
+  // Перехватываем стартовый хэш Telegram (#tgWebAppData=...), чтобы не показывать 404
+  const isTgLaunch =
+    window.location.hash.includes('tgWebApp') ||
+    Boolean(window.Telegram?.WebApp?.initData)
+
+  if (isTgLaunch) {
+    return <Navigate to="/" replace />
+  }
 
   return (
     <main className={styles.container}>
@@ -34,40 +42,10 @@ const NotFoundPage = () => {
         >
           Вернуться на главную
         </button>
-
-        <div
-          style={{
-            marginTop: 16,
-            padding: 12,
-            background: '#f5f5f5',
-            borderRadius: 8,
-            fontSize: 12,
-            wordBreak: 'break-all',
-            textAlign: 'left',
-            color: '#333',
-          }}
-        >
-          <div>
-            <b>href:</b> {window.location.href}
-          </div>
-          <div>
-            <b>hash:</b> {window.location.hash}
-          </div>
-          <div>
-            <b>search:</b> {window.location.search}
-          </div>
-          <div>
-            <b>hasTgObj:</b>{' '}
-            {String(Boolean(window.Telegram?.WebApp))}
-          </div>
-          <div>
-            <b>initDataLen:</b>{' '}
-            {window.Telegram?.WebApp?.initData?.length ?? 'no'}
-          </div>
-        </div>
       </div>
     </main>
   )
 }
 
 export default NotFoundPage
+

@@ -238,10 +238,13 @@ const Login = ({ showRegister }) => {
           >
             {loading ? 'Вход...' : 'Войти'}
           </button>
+          
+          {!isTelegramEnvironment && (
+            <div className={styles.divider}>
+              <span className={styles.divider_text}>или</span>
+            </div>
+          )}
 
-          <div className={styles.divider}>
-            <span className={styles.divider_text}>или</span>
-          </div>
           {/* кнопка авторизации через vk (не показываем если внутри телеграмм) */}
           {!isTelegramEnvironment && (
             <div
