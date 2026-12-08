@@ -11,47 +11,36 @@ import { useMemo } from 'react'
  *   platformKey: string         // Единый ключ среды для матрицы PaymentPolicy ('web' | 'vk_web' | 'vk_native_mobile' | 'telegram' | 'rustore')
  * }
  */
+
 const usePlatformEnvironment = () => {
   return useMemo(() => {
-    // Защита при SSR или запуске вне браузерного окружения
     if (typeof window === 'undefined') {
       return {
         isVkEnvironment: false,
         isVkMobile: false,
         isVkNativeMobile: false,
+        isTelegramEnvironment: false,
         vkPlatform: null,
         platformKey: 'web',
       }
     }
 
-    // 1. Извлекаем query-параметры из текущего URL запуска мини-приложения
     const searchParams = new URLSearchParams(window.location.search)
     const vkAppId = searchParams.get('vk_app_id')
     const vkPlatformParam = searchParams.get('vk_platform')
 
-    // Глобальная проверка: открыто ли приложение в экосистеме ВК
+    // 1. Проверка ВКонтакте
     const isVkEnvironment = Boolean(
-      vkAppId || window.vkBridge || searchParams.has('vk_viewer_id'),
+      vkAppId ||
+      searchParams.has('vk_viewer_id') ||
+      searchParams.has('vk_user_id'),
     )
 
-       // Глобальная проверка: открыто ли приложение внутри Telegram Mini Apps
-    const isTelegramEnvironment = Boolean(
-      window.Telegram?.WebApp?.initData &&
-        window.Telegram.WebApp.initData.length > 0,
-    )
-
-    // 2. Определяем конкретную платформу ВКонтакте
-    // Если параметра в URL нет (например, локальная разработка), но bridge доступен, страхуемся дефолтом 'unknown'
     let vkPlatform = null
     if (isVkEnvironment) {
       vkPlatform = vkPlatformParam || 'unknown'
     }
 
-    // 3. Классифицируем все мобильные платформы ВК на основе официальных констант VK Bridge:
-    // mobile_android - Нативное приложение ВК на Android
-    // mobile_iphone  - Нативное приложение ВК на iPhone
-    // mobile_ipad    - Нативное приложение ВК на iPad
-    // mobile_web     - Мобильная версия сайта ://vk.com в обычном браузере смартфона
     const allVkMobilePlatforms = [
       'mobile_android',
       'mobile_iphone',
@@ -61,8 +50,6 @@ const usePlatformEnvironment = () => {
     const isVkMobile =
       isVkEnvironment && allVkMobilePlatforms.includes(vkPlatform)
 
-    // 4. Выделяем строго нативные мобильные клиенты ВК (App Store / Google Play)
-    // В отличие от mobile_web, здесь модераторы жестко запрещают сторонние платежи (ЮKassa) для цифровых товаров
     const nativeVkMobilePlatforms = [
       'mobile_android',
       'mobile_iphone',
@@ -71,28 +58,33 @@ const usePlatformEnvironment = () => {
     const isVkNativeMobile =
       isVkEnvironment && nativeVkMobilePlatforms.includes(vkPlatform)
 
-    // 5. Вычисляем итоговый ключ платформы для единой матрицы правил оплаты (PaymentPolicy)
+    // 2. Проверка Telegram Mini App
+    const isTelegramEnvironment = Boolean(
+      !isVkEnvironment &&
+      (window.Telegram?.WebApp?.initData ||
+        sessionStorage.getItem('govorix_is_tg') === '1'),
+    )
+
+    // 3. Единый ключ платформы для PaymentPolicy
     let platformKey = 'web'
 
     if (isVkEnvironment) {
-      // Разделяем нативные приложения ВК и веб-версию ВК (десктоп + мобильный браузер)
       platformKey = isVkNativeMobile ? 'vk_native_mobile' : 'vk_web'
-    } else if (window.Telegram?.WebApp?.initData) {
-      // Приложение открыто внутри Telegram Mini Apps
+    } else if (isTelegramEnvironment) {
       platformKey = 'telegram'
     } else if (
+      import.meta.env.VITE_APP_STORE === 'rustore' ||
       searchParams.get('platform') === 'rustore' ||
       Boolean(window.RuStorePay)
     ) {
-      // Сборка или обёртка для магазина RuStore
       platformKey = 'rustore'
     }
 
     return {
       isVkEnvironment,
-      isTelegramEnvironment,
       isVkMobile,
       isVkNativeMobile,
+      isTelegramEnvironment,
       vkPlatform,
       platformKey,
     }

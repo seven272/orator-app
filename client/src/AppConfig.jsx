@@ -30,15 +30,16 @@ const AppConfig = () => {
   )
 
   const tg = window.Telegram?.WebApp
-  const isTelegram = Boolean(tg && tg.initData)
+  const isTelegram = Boolean(
+    (tg && tg.initData) || sessionStorage.getItem('govorix_is_tg') === '1',
+  )
 
-  // Тема для Telegram (если не в ТГ — остается undefined или vkBridgeAppearance)
   const [tgAppearance, setTgAppearance] = useState(
-    isTelegram ? tg.colorScheme : undefined,
+    isTelegram ? tg?.colorScheme : undefined,
   )
 
   useEffect(() => {
-    if (!isTelegram) return
+    if (!isTelegram || !tg?.onEvent) return
 
     const handleThemeChange = () => {
       setTgAppearance(tg.colorScheme)
@@ -48,13 +49,12 @@ const AppConfig = () => {
     return () => tg.offEvent('themeChanged', handleThemeChange)
   }, [isTelegram, tg])
 
-  // Считаем безопасные отступы для Telegram, чтобы шапка не залезала под кнопки ТГ
   const tgInsets = isTelegram
     ? {
-        top: (tg.safeAreaInset?.top || 0) + (tg.contentSafeAreaInset?.top || 0),
-        bottom: tg.safeAreaInset?.bottom || 0,
-        left: tg.safeAreaInset?.left || 0,
-        right: tg.safeAreaInset?.right || 0,
+        top: (tg?.safeAreaInset?.top || 0) + (tg?.contentSafeAreaInset?.top || 0),
+        bottom: tg?.safeAreaInset?.bottom || 0,
+        left: tg?.safeAreaInset?.left || 0,
+        right: tg?.safeAreaInset?.right || 0,
       }
     : undefined
 

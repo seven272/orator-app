@@ -11,7 +11,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   checkIsAuth,
   checkIsVkGuest,
-  checkIsTgGuest,
 } from '../../redux/slices/authSlice'
 import {
   openGuestOffer,
@@ -63,9 +62,9 @@ const ExerciseControls = ({
   const { user: profileUser } = useSelector((state) => state.profile)
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
-  const isTgGuest = useSelector(checkIsTgGuest)
 
-  const isGuest = !isAuth || isVkGuest || isTgGuest
+
+  const isGuest = !isAuth || isVkGuest 
 
   // Находим объект текущего тренажера с использованием сглаживания Object.values().flat()
   const currentExercise = useMemo(() => {

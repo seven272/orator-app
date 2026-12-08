@@ -20,11 +20,11 @@ const ProfileConnections = () => {
         Управление аккаунтами
       </h5>
 
-      {/* КЕЙС 1: Пользователь из соцсети (ВК или Telegram), у него ЕЩЕ НЕТ почты */}
+      {/* КЕЙС 1: Пользователь из соцсети (ВК), у него ЕЩЕ НЕТ почты */}
       {!user?.email && <EmailBindRow user={user} />}
 
-      {/* КЕЙС 2: Пользователь из Mini App, и у него УЖЕ ЕСТЬ почта */}
-      {user?.email && isMiniApp && (
+      {/* КЕЙС 2: Пользователь из ВК, и у него УЖЕ ЕСТЬ почта */}
+      {user?.vkId && user?.email && isVkEnvironment && (
         <div className={styles.success_status_row}>
           <span className={styles.status_connected}>
             🔒 Доступы для сайта (email/пароль) созданы успешно ✅

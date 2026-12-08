@@ -8,7 +8,6 @@ import { HiOutlineTicket } from 'react-icons/hi2'
 import {
   checkIsAuth,
   checkIsVkGuest,
-  checkIsTgGuest,
 } from '../../redux/slices/authSlice' // Импортируем селекторы
 import { openPremiumModal } from '../../redux/slices/profileSlice'
 import styles from './ExercisePreview.module.css'
@@ -19,8 +18,8 @@ const ExercisePreview = ({ exData, onOpenTheory }) => {
   const { user: profileUser } = useSelector((state) => state.profile)
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
-  const isTgGuest = useSelector(checkIsTgGuest)
-  const isGuest = !isAuth || isVkGuest || isTgGuest
+  
+  const isGuest = !isAuth || isVkGuest 
 
   // 🎟️ Доступ по поштучным билетам (для 3 уровня)
   const targetTicketCode = `ticket_${exData.alias}`

@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import {
   checkIsAuth,
   checkIsVkGuest,
-  checkIsTgGuest,
 } from '../../redux/slices/authSlice'
 import styles from './ExerciseRenderer.module.css'
 //level1
@@ -63,11 +62,11 @@ const ExerciseRenderer = ({ exercise, isDaily }) => {
   const navigate = useNavigate()
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
-  const isTgGuest = useSelector(checkIsTgGuest)
+  
 
   const { isLoading } = useSelector((state) => state.auth)
 
-  const isGuest = !isAuth || isVkGuest || isTgGuest
+  const isGuest = !isAuth || isVkGuest 
 
   //защита при переходе по прямой ссылке от неавторизованных пользователей
   useEffect(() => {

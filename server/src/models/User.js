@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema(
     // Способ авторизации (основной на момент регистрации)
     authProvider: {
       type: String,
-      enum: ['local', 'vk', 'telegram', 'google'],
+      enum: ['local', 'vk', 'telegram', 'google','yandex'],
       default: 'local',
     },
     // Платформа, на которой аккаунт был создан
@@ -54,18 +54,6 @@ const userSchema = new mongoose.Schema(
           communityJoin: { type: Boolean, default: false }, // Вступление в паблик
         },
       },
-      telegram: {
-        username: String,
-        firstName: String,
-        lastName: String,
-        avatar: String,
-        allowsWriteToPm: { type: Boolean, default: false }, // Разрешил ли бот писать в ЛС (важно для пушей/напоминаний о стрике!)
-        viralBonusesClaimed: {
-          channelJoin: { type: Boolean, default: false }, // Подписка на ТГ-канал
-          homeScreen: { type: Boolean, default: false }, // Добавление на главный экран телефона
-        },
-      },
-
       google: {
         firstName: String,
         lastName: String,

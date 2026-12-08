@@ -14,13 +14,14 @@ import {
   generateCodeChallenge,
   generateCodeVerifier,
 } from '../../../../utils/pkce'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import styles from './Login.module.css'
 
 const Login = ({ showRegister }) => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const vkContainerRef = useRef(null) // Реф для контейнера списка соцсетей ВК
-
+  const { isTelegramEnvironment } = usePlatformEnvironment()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
@@ -121,7 +122,6 @@ const Login = ({ showRegister }) => {
             })
             .on(VKID.WidgetEvents.ERROR, (error) => {
               console.error('Ошибка виджета VK ID One Tap:', error)
-
             })
             .on(
               VKID.OneTapInternalEvents.LOGIN_SUCCESS,
@@ -152,7 +152,7 @@ const Login = ({ showRegister }) => {
                 }
 
                 setLoading(true)
-                try { 
+                try {
                   await dispatch(
                     fetchVkWebsiteAuth({
                       code,
@@ -162,7 +162,6 @@ const Login = ({ showRegister }) => {
                       redirectUri: REDIRECT_URI,
                     }),
                   ).unwrap()
-
 
                   sessionStorage.removeItem('vk_code_verifier')
                   sessionStorage.removeItem('vk_auth_state')
@@ -243,10 +242,13 @@ const Login = ({ showRegister }) => {
           <div className={styles.divider}>
             <span className={styles.divider_text}>или</span>
           </div>
-          <div
-            ref={vkContainerRef}
-            className={styles.vk_button_container}
-          ></div>
+          {/* кнопка авторизации через vk (не показываем если внутри телеграмм) */}
+          {!isTelegramEnvironment && (
+            <div
+              ref={vkContainerRef}
+              className={styles.vk_button_container}
+            ></div>
+          )}
 
           <div className={styles.divider}>
             <span className={styles.divider_text}>или</span>

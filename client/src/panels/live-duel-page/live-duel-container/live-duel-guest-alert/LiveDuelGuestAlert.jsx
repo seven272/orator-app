@@ -7,9 +7,7 @@ import { message } from 'antd'
 import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import {
   fetchVkRegister,
-  fetchTgRegister,
   checkIsVkGuest,
-  checkIsTgGuest,
 } from '../../../../redux/slices/authSlice'
 import styles from './LiveDuelGuestAlert.module.css'
 
@@ -19,8 +17,8 @@ const LiveDuelGuestAlert = () => {
   const { isVkEnvironment } = usePlatformEnvironment()
 
   const isVkGuest = useSelector(checkIsVkGuest)
-  const isTgGuest = useSelector(checkIsTgGuest)
-  const isSocialGuest = isVkGuest || isTgGuest
+
+ 
 
   // Главное целевое действие компонента
   const handleActionClick = async () => {
@@ -35,17 +33,7 @@ const LiveDuelGuestAlert = () => {
       } catch (error) {
         message.error(error || 'Не удалось создать аккаунт')
       }
-    } else if (isTgGuest) {
-      // Создание аккаунта Telegram в 1 клик прямо на месте
-      const initData = window.Telegram?.WebApp?.initData || ''
-      try {
-        await dispatch(fetchTgRegister({ initData })).unwrap()
-        message.success(
-          'Аккаунт успешно создан! Добро пожаловать на баттлы.',
-        )
-      } catch (error) {
-        message.error(error || 'Не удалось создать аккаунт')
-      }
+    
     } else {
       // Редирект на стандартную форму авторизации
       navigate('/auth')
@@ -61,7 +49,7 @@ const LiveDuelGuestAlert = () => {
       <div className={styles.alert_card}>
         {/* Контрастная премиальная иконка замка с неоновым свечением */}
         <div
-          className={`${styles.icon_ring} ${isSocialGuest ? styles.glow_vk : styles.glow_site}`}
+          className={`${styles.icon_ring} ${isVkGuest ? styles.glow_vk : styles.glow_site}`}
         >
           <FiLock className={styles.lock_icon} size={28} />
         </div>
@@ -75,7 +63,7 @@ const LiveDuelGuestAlert = () => {
         </p>
 
         <p className={styles.alert_description_sub}>
-          {isSocialGuest
+          {isVkGuest
             ? 'Создайте полноценный Аккаунт Оратора в 1 клик, чтобы бросать вызовы сильнейшим оппонентам, копить монеты, прокачивать стрик активности и сохранять прогресс!'
             : 'Зарегистрируйтесь на сайте, чтобы открыть доступ к дуэлям, прокачивать харизму, собирать достижения и навсегда зафиксировать свой ораторский прогресс!'}
         </p>
@@ -84,10 +72,10 @@ const LiveDuelGuestAlert = () => {
         <div className={styles.actions_stack}>
           <button
             type="button"
-            className={`${styles.base_btn} ${isSocialGuest ? styles.vk_btn : styles.site_btn}`}
+            className={`${styles.base_btn} ${isVkGuest ? styles.vk_btn : styles.site_btn}`}
             onClick={handleActionClick}
           >
-            {isSocialGuest ? (
+            {isVkGuest ? (
               <>
                 <FiUserPlus size={18} />
                 <span>Создать аккаунт оратора</span>

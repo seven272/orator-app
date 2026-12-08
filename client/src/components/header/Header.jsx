@@ -12,9 +12,7 @@ import GamePanelWidget from './game-panel-widget/GamePanelWidget' // Импор�
 import {
   checkIsAuth,
   checkIsVkGuest,
-  checkIsTgGuest,
   fetchVkRegister,
-  fetchTgRegister,
 } from '../../redux/slices/authSlice'
 import { syncGuestEnergy } from '../../redux/slices/profileSlice'
 import {
@@ -33,9 +31,6 @@ const Header = () => {
 
   const isAuth = useSelector(checkIsAuth)
   const isVkGuest = useSelector(checkIsVkGuest)
-  const isTgGuest = useSelector(checkIsTgGuest)
-  const isSocialGuest = isVkGuest || isTgGuest
-
   const [siteGuestEnergy, setSiteGuestEnergy] = useState(3)
 
   // Контроль и ленивый сброс лимитов гостя сайта [INDEX]
@@ -72,21 +67,19 @@ const Header = () => {
     }
 
     initializeGuestEnergy()
-  }, [isAuth, isVkGuest, isTgGuest, dispatch])
+  }, [isAuth, isVkGuest, dispatch])
 
   // Быстрая регистрация из ВК Mini Apps [INDEX]
 
   // Быстрая регистрация из ВК или Telegram Mini Apps
-  const handleFastSocialRegister = async () => {
+  const handleFastVkRegister = async () => {
     try {
       if (isVkGuest) {
         const launchParams = window.location.search
         await dispatch(fetchVkRegister({ launchParams })).unwrap()
-      } else if (isTgGuest) {
-        const initData = window.Telegram?.WebApp?.initData || ''
-        await dispatch(fetchTgRegister({ initData })).unwrap()
+        message.success('Аккаунт успешно создан!')
       }
-      message.success('Аккаунт успешно создан!')
+      
     } catch (error) {
       message.error(error || 'Не удалось создать аккаунт')
     }
@@ -116,12 +109,12 @@ const Header = () => {
           <div className={styles.right_block}>
             <GamePanelWidget
               isAuth={isAuth}
-              isVkGuest={isSocialGuest}
+              isVkGuest={isVkGuest}
               profileUser={profileUser}
               siteGuestEnergy={siteGuestEnergy}
             />
 
-            {isSocialGuest ? (
+            {isVkGuest ? (
               <Tooltip
                 title="Нажмите, чтобы создать аккаунт оратора и забрать 15 ⚡ энергии!"
                 placement="bottom"
@@ -136,7 +129,7 @@ const Header = () => {
                 <button
                   type="button"
                   className={styles.vk_register_btn}
-                  onClick={handleFastSocialRegister}
+                  onClick={handleFastVkRegister}
                 >
                   <span className={styles.vk_btn_icon}>
                     <TbUserPlus size={18} />

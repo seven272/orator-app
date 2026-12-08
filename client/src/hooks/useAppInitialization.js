@@ -4,7 +4,6 @@ import { useDispatch } from 'react-redux'
 import {
   fetchGetMe,
   fetchVkAuth,
-  fetchTgAuth,
 } from '../redux/slices/authSlice'
 import { fetchProfileData } from '../redux/slices/profileSlice'
 import { fetchLeaderboard } from '../redux/slices/leaderboardSlice'
@@ -12,9 +11,8 @@ import { showOnboarding } from '../utils/vk-utils/vkShowOnboarding'
 
 /**
  * Кастомный хук для инициализации сессии Govorix при старте приложения.
- * Автоматически распознает среду запуска (ВК-скрипты или Сайт) и наполняет Redux-стейт.
+ * Автоматически распознает среду запуска (ВК-скрипты или Сайт/Telegram) и наполняет Redux-стейт.
  */
-
 const useAppInitialization = () => {
   const dispatch = useDispatch()
 
@@ -25,7 +23,6 @@ const useAppInitialization = () => {
         /^\?/,
         '',
       )
-      const tgInitData = window.Telegram?.WebApp?.initData || ''
 
       // 1. Проверяем, запущены ли мы внутри экосистемы ВКонтакте
       if (launchParamsString.includes('vk_user_id=')) {
@@ -42,26 +39,8 @@ const useAppInitialization = () => {
         } catch (error) {
           console.error('Ошибка инициализации ВК сессии:', error)
         }
-      }
-      // 2. Сценарий запуска внутри Telegram Mini App
-      else if (tgInitData.length > 0) {
-        try {
-          const resData = await dispatch(
-            fetchTgAuth({ initData: tgInitData }),
-          ).unwrap()
-
-          if (resData && !resData.isTgGuest) {
-            await dispatch(fetchProfileData()).unwrap()
-            dispatch(fetchLeaderboard())
-          }
-        } catch (error) {
-          console.error(
-            'Ошибка инициализации Telegram сессии:',
-            error,
-          )
-        }
       } else {
-        // 3. Сценарий запуска на обычном браузере Сайта Govorix.ru
+        // 2. Сценарий запуска на обычном браузере Сайта Govorix.ru (а также в Telegram и RuStore)
         try {
           await dispatch(fetchGetMe()).unwrap()
           await dispatch(fetchProfileData()).unwrap()

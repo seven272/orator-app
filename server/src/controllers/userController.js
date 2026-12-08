@@ -563,128 +563,6 @@ const vkRegister = async (req, res) => {
   }
 }
 
-// Авторизация через Telegram Mini App
-const tgAuth = async (req, res) => {
-  try {
-    const currentTgId = String(req.tgId)
-
-    // 1. Ищем существующий аккаунт в MongoDB
-    const existingUser = await User.findOne({ telegramId: currentTgId })
-
-    if (existingUser) {
-      // Обновляем актуальный флаг разрешения на отправку сообщений от бота, если он изменился
-      if (
-        req.tgUser &&
-        existingUser.socialProfilesData?.telegram &&
-        existingUser.socialProfilesData.telegram.allowsWriteToPm !==
-          req.tgUser.allowsWriteToPm
-      ) {
-        existingUser.socialProfilesData.telegram.allowsWriteToPm =
-          req.tgUser.allowsWriteToPm
-        await existingUser.save()
-      }
-
-      // Выставляем постоянную куку
-      createToken(res, existingUser._id)
-
-      const userResponse = existingUser.toObject()
-      delete userResponse.password
-
-      return res.status(200).json({
-        success: true,
-        isTgGuest: false,
-        user: userResponse,
-        message: 'С возвращением в Govorix!',
-      })
-    }
-
-    // 2. Пользователя нет в базе -> возвращаем режим гостя (без записи в БД)
-    return res.status(200).json({
-      success: true,
-      isTgGuest: true,
-      user: {
-        displayName: 'Гость из Telegram',
-        avatar: '',
-      },
-      message: 'Вход в гостевом режиме Telegram. Ожидание регистрации.',
-    })
-  } catch (error) {
-    console.error('Ошибка в tgAuth контроллере:', error)
-    return res.status(500).json({
-      success: false,
-      message: 'Ошибка сервера при авторизации Telegram',
-    })
-  }
-}
-
-// Регистрация (сохранение профиля) через Telegram Mini App
-const tgRegister = async (req, res) => {
-  try {
-    const currentTgId = String(req.tgId)
-    const {
-      firstName = '',
-      lastName = '',
-      username = '',
-      avatar = '',
-      allowsWriteToPm = false,
-    } = req.tgUser || {}
-
-    // Подстраховка от дублирующего клика
-    let user = await User.findOne({ telegramId: currentTgId })
-
-    if (!user) {
-      const latinFirstName = translit(firstName)
-      const cleanFirstName =
-        latinFirstName && latinFirstName.trim() !== ''
-          ? latinFirstName.trim()
-          : 'Speaker'
-
-      const randomDigits = Math.floor(1000 + Math.random() * 9000)
-      const generateNickname = `${cleanFirstName}#${randomDigits}`
-
-      user = await User.create({
-        displayName: generateNickname,
-        firstName,
-        lastName,
-        avatar,
-        telegramId: currentTgId,
-        authProvider: 'telegram',
-        registeredFrom: 'telegram',
-        socialProfilesData: {
-          telegram: {
-            username,
-            firstName,
-            lastName,
-            avatar,
-            allowsWriteToPm,
-          },
-        },
-      })
-    }
-
-    // Выдаем постоянную куку
-    createToken(res, user._id)
-
-    const userResponse = user.toObject()
-    delete userResponse.password
-
-    return res.status(201).json({
-      success: true,
-      isGuest: false,
-      isTgGuest: false,
-      user: userResponse,
-      message: 'Профиль Telegram успешно зарегистрирован в MongoDB!',
-    })
-  } catch (error) {
-    console.error('Ошибка в контроллере tgRegister:', error)
-    return res.status(500).json({
-      success: false,
-      message: 'Ошибка сервера при создании профиля Telegram',
-    })
-  }
-}
-
-
 //  Привязка Email и Пароля к существующему аккаунту (например, созданному через VK)
 const linkEmailToVkAccount = async (req, res) => {
   try {
@@ -1248,8 +1126,6 @@ export {
   vkWebsiteAuth,
   vkAuth,
   vkRegister,
-  tgAuth,
-  tgRegister,
   linkEmailToVkAccount,
   linkVkToEmailAccount,
   mergeAccounts,
