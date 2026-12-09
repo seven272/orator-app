@@ -1,0 +1,26 @@
+.legal_block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0.95;
+  font-family: var(--font-family-substring);
+  font-size: 10px;
+  color: var(--color-white);
+}
+
+.legal_link {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.legal_link:hover {
+  text-decoration: none;
+  opacity: 1;
+}
+
+.divider {
+  font-size: 10px;
+  font-weight: bold;
+  opacity: 1;
+}

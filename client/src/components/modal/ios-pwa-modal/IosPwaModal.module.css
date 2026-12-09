@@ -1,0 +1,116 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 9999;
+}
+
+.modal_card {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--color-white);
+  border-radius: 20px;
+  padding: 24px 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.close_btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: transparent;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header_icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: var(--color-secondary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 0 0 8px 0;
+  font-family: 'Onest', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.subtitle {
+  margin: 0 0 16px 0;
+  font-family: var(--font-family-regular);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #555;
+}
+
+.steps_list {
+  list-style: none;
+  margin: 0 0 20px 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.step_item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background-color: #f6f8fb;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-family: var(--font-family-regular);
+  font-size: 13px;
+  line-height: 1.35;
+  color: #222;
+}
+
+.step_icon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  margin-top: 1px;
+}
+
+.confirm_btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-family: 'Onest', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.confirm_btn:hover {
+  opacity: 0.92;
+}

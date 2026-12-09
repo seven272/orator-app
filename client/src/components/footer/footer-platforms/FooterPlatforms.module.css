@@ -1,0 +1,82 @@
+.platforms_wrapper {
+  width: 100%;
+  max-width: 600px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.platforms_label {
+  font-family: var(--font-family-substring);
+  font-size: 10px;
+  color: var(--color-white);
+  opacity: 0.95;
+}
+
+.platforms_list {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon_btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--color-white);
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.icon_btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: var(--color-white);
+  transform: translateY(-1px);
+}
+
+.icon_btn:active {
+  transform: scale(0.93);
+}
+
+/* Акцентная кнопка установки на экран телефона */
+.pwa_btn {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.pwa_btn:hover {
+  background-color: var(--color-primary);
+  opacity: 0.92;
+}
+
+.pwa_btn.installed {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Площадки в разработке */
+.coming_soon {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.coming_soon:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: none;
+}

@@ -1,0 +1,59 @@
+.btns {
+  list-style-type: none;
+  margin: 0;
+  padding: 0 8px;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.btn {
+  flex: 1;
+  width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: var(--color-primary);
+  cursor: pointer;
+  row-gap: 4px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.btn_icon {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.btn:active .btn_icon {
+  transform: scale(0.92);
+}
+
+.btn:hover,
+.btn.active {
+  color: var(--color-white);
+}
+
+.btn_title {
+  font-family: 'Onest', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  width: 100%;
+  padding: 0 1px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media screen and (max-width: 375px) {
+  .btn_title {
+    font-size: 9px;
+    letter-spacing: -0.3px;
+  }
+}
