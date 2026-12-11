@@ -9,10 +9,7 @@ import {
 import { FaCrown, FaBoltLightning } from 'react-icons/fa6'
 import { HiSparkles, HiMiniQueueList } from 'react-icons/hi2'
 
-import {
-  closePremiumModal,
-  fetchProfileData,
-} from '../../../redux/slices/profileSlice'
+import { closePremiumModal } from '../../../redux/slices/profileSlice'
 import {
   fetchPaymentLink,
   fetchGetPaymentPolicy,
@@ -61,13 +58,12 @@ const PremiumModal = () => {
 
   const currentTariff = PREMIUM_TARIFFS[activeTariffCode]
 
-  // Вычисляем разрешенные методы оплаты для текущей платформы
   const policy = useMemo(
-    () => resolvePaymentPolicy(platformKey, paymentRules),
+    () =>
+      resolvePaymentPolicy(platformKey, paymentRules, 'subscription'),
     [platformKey, paymentRules],
   )
 
-  // Подгружаем актуальную политику при открытии модалки, если еще не загружена
   useEffect(() => {
     if (isPremiumModalOpen && !isPolicyLoaded) {
       dispatch(fetchGetPaymentPolicy())
@@ -99,35 +95,10 @@ const PremiumModal = () => {
     dispatch(closePremiumModal())
   }
 
-  // МЕТОД 1: Нативная оплата голосами через VK Bridge
-  const handleBuyVkVotes = async () => {
-    setLoading(true)
-    try {
-      const data = await bridge.send('VKWebAppShowOrderBox', {
-        type: 'item',
-        item: currentTariff.itemCode,
-      })
-
-      if (data.status === 'success' || data.success === true) {
-        message.success(
-          'Оплата успешно проведена! Активируем Premium статус...',
-        )
-        setTimeout(() => {
-          dispatch(fetchProfileData())
-          handleClose()
-        }, 1200)
-      }
-    } catch (err) {
-      console.error('Ошибка вызова платежного окна VK Bridge:', err)
-      message.error('Платеж отменен или произошла ошибка')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // МЕТОД 2: Стандартная оплата рублями через ЮKassa
   const handleBuyYookassa = async () => {
+    if (!policy.canUseYookassa) return
     setLoading(true)
+
     try {
       const confirmationUrl = await dispatch(
         fetchPaymentLink({
@@ -189,7 +160,6 @@ const PremiumModal = () => {
           ))}
         </div>
 
-        {/* СЦЕНАРИЙ А: Платформа запрещает оплату цифровых товаров (Reader / Companion режим) */}
         {policy.isPaymentRestricted ? (
           <div className={styles.restriction_container}>
             <div className={styles.restriction_notice_box}>
@@ -211,7 +181,6 @@ const PremiumModal = () => {
             </button>
           </div>
         ) : (
-          /* СЦЕНАРИЙ Б: Оплата разрешена (ЮKassa, Голоса ВК или оба варианта) */
           <>
             <div className={styles.tariff_tabs_container}>
               {Object.values(PREMIUM_TARIFFS).map((tariff) => (
@@ -239,11 +208,7 @@ const PremiumModal = () => {
               </span>
               <div className={styles.price_row}>
                 <span className={styles.current_price}>
-                  {policy.canUseYookassa && !policy.canUseVkVotes
-                    ? `${currentTariff.price} ₽`
-                    : !policy.canUseYookassa && policy.canUseVkVotes
-                      ? `${currentTariff.votesPrice} голосов`
-                      : `${currentTariff.price} ₽ / ${currentTariff.votesPrice} голосов`}
+                  {currentTariff.price} ₽
                 </span>
               </div>
             </div>
@@ -259,23 +224,6 @@ const PremiumModal = () => {
                   {loading
                     ? 'Загрузка...'
                     : `Оформить за ${currentTariff.price} ₽`}
-                </button>
-              )}
-
-              {policy.canUseVkVotes && (
-                <button
-                  type="button"
-                  className={
-                    policy.canUseYookassa
-                      ? styles.vk_votes_secondary_btn
-                      : styles.activate_btn
-                  }
-                  onClick={handleBuyVkVotes}
-                  disabled={loading}
-                >
-                  {loading
-                    ? 'Загрузка...'
-                    : `Оформить за ${currentTariff.votesPrice} голосов`}
                 </button>
               )}
             </div>

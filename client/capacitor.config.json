@@ -1,0 +1,12 @@
+{
+  "appId": "ru.govorix.app",
+  "appName": "GovoriX",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

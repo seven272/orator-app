@@ -54,7 +54,7 @@
 }
 
 /* Акцентная кнопка установки на экран телефона */
-.pwa_btn {
+/* .pwa_btn {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-white);
@@ -68,7 +68,7 @@
 .pwa_btn.installed {
   background-color: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.28);
-}
+} */
 
 /* Площадки в разработке */
 .coming_soon {

@@ -8,10 +8,8 @@ const PaymentPolicySchema = new mongoose.Schema(
       unique: true,
     },
     // Правила оплаты цифровых товаров (Premium, Курсы) по платформам:
-    // 'yookassa' — только ЮKassa
-    // 'vk_votes' — только Голоса ВК
-    // 'both' — выбор (ЮKassa или Голоса ВК)
-    // 'info_only' — скрыть оплату и показать информационную заглушку (Reader-режим)
+    // 'yookassa' — оплата рублями через ЮKassa
+    // 'info_only' — скрыть оплату и цены, показать информационную заглушку
     paymentRules: {
       web: {
         type: String,
@@ -20,13 +18,13 @@ const PaymentPolicySchema = new mongoose.Schema(
       },
       vk_web: {
         type: String,
-        enum: ['yookassa', 'vk_votes', 'both', 'info_only'],
+        enum: ['yookassa', 'info_only'],
         default: 'yookassa',
       },
       vk_native_mobile: {
         type: String,
-        enum: ['vk_votes', 'info_only', 'yookassa', 'both'],
-        default: 'vk_votes',
+        enum: ['info_only', 'yookassa'],
+        default: 'info_only',
       },
       telegram: {
         type: String,
@@ -40,7 +38,7 @@ const PaymentPolicySchema = new mongoose.Schema(
       },
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 )
 
 const PaymentPolicy = mongoose.model('PaymentPolicy', PaymentPolicySchema)

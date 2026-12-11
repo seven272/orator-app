@@ -10,7 +10,7 @@ import { useMemo } from 'react'
  *   vkPlatform: string | null,  // Сырое значение параметра vk_platform из URL запуска
  *   platformKey: string         // Единый ключ среды для матрицы PaymentPolicy ('web' | 'vk_web' | 'vk_native_mobile' | 'telegram' | 'rustore')
  * }
- */
+ */ 
 
 const usePlatformEnvironment = () => {
   return useMemo(() => {

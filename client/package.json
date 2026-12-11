@@ -10,10 +10,13 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "tunnel": "vk-tunnel --http-protocol=http --host=localhost --port=3020",
-    "deploy": "vite build && vk-miniapps-deploy"
+    "deploy": "vite build && vk-miniapps-deploy",
+    "build:rustore": "VITE_APP_STORE=rustore vite build",
+    "cap:sync": "npm run build:rustore && npx cap sync android"
   },
   "dependencies": {
     "@ant-design/plots": "^2.6.8",
+    "@capacitor/core": "^9.1.1",
     "@reduxjs/toolkit": "^2.2.7",
     "@vkid/sdk": "^2.6.8",
     "@vkontakte/icons": "^3.1.1",
@@ -33,6 +36,8 @@
     "uuid": "^10.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^8.6.3",
     "@vitejs/plugin-legacy": "^5.3.1",
     "@vitejs/plugin-react": "^4.2.1",
     "@vkontakte/vk-miniapps-deploy": "^0.1.6",

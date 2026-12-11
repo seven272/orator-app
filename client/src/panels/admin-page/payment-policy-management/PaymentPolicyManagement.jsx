@@ -13,23 +13,19 @@ const PLATFORMS_CONFIG = [
   {
     key: 'vk_native_mobile',
     title: '📱 ВК Мобильные приложения (iOS / Android)',
-    hint: 'App Store и Google Play запрещают ЮKassa. Выберите «Только Голоса ВК» или «Инфо-заглушка» для прохождения модерации.',
+    hint: 'App Store и Google Play запрещают внешнюю оплату и указание цен. Используйте «Инфо-заглушка» для прохождения модерации.',
     options: [
-      { value: 'vk_votes', label: 'Только Голоса ВК' },
-      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату)' },
-      { value: 'yookassa', label: 'Только ЮKassa' },
-      { value: 'both', label: 'Выбор: ЮKassa и Голоса ВК' },
+      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату и цены)' },
+      { value: 'yookassa', label: 'ЮKassa' },
     ],
   },
   {
     key: 'vk_web',
     title: '🌐 ВК Веб (Десктоп и мобильный браузер)',
-    hint: 'В браузерной версии ВК разрешены как ЮKassa, так и Голоса.',
+    hint: 'В браузерной версии ВК (desktop_web и mobile_web) разрешена оплата рублями через ЮKassa.',
     options: [
-      { value: 'yookassa', label: 'Только ЮKassa' },
-      { value: 'vk_votes', label: 'Только Голоса ВК' },
-      { value: 'both', label: 'Выбор: ЮKassa и Голоса ВК' },
-      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату)' },
+      { value: 'yookassa', label: 'ЮKassa' },
+      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату и цены)' },
     ],
   },
   {
@@ -37,7 +33,7 @@ const PLATFORMS_CONFIG = [
     title: '💻 Независимый сайт (govorix.ru)',
     hint: 'Основной веб-сайт вне экосистемы соцсетей.',
     options: [
-      { value: 'yookassa', label: 'Только ЮKassa' },
+      { value: 'yookassa', label: 'ЮKassa' },
       { value: 'info_only', label: 'Инфо-заглушка (тех. работы)' },
     ],
   },
@@ -46,8 +42,8 @@ const PLATFORMS_CONFIG = [
     title: '✈️ Telegram Mini Apps',
     hint: 'Для прохождения модерации в Telegram без Stars используйте инфо-заглушку.',
     options: [
-      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату)' },
-      { value: 'yookassa', label: 'Только ЮKassa' },
+      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату и цены)' },
+      { value: 'yookassa', label: 'ЮKassa' },
     ],
   },
   {
@@ -55,8 +51,8 @@ const PLATFORMS_CONFIG = [
     title: '🤖 RuStore (Android APK)',
     hint: 'Настройки для сборки в российском магазине приложений.',
     options: [
-      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату)' },
-      { value: 'yookassa', label: 'Только ЮKassa' },
+      { value: 'info_only', label: 'Инфо-заглушка (скрыть оплату и цены)' },
+      { value: 'yookassa', label: 'ЮKassa' },
     ],
   },
 ]

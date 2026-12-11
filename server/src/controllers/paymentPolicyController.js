@@ -3,7 +3,7 @@ import PaymentPolicy from '../models/PaymentPolicy.js'
 const DEFAULT_RULES = {
   web: 'yookassa',
   vk_web: 'yookassa',
-  vk_native_mobile: 'vk_votes',
+  vk_native_mobile: 'info_only',
   telegram: 'info_only',
   rustore: 'info_only',
 }
@@ -73,4 +73,4 @@ const updatePaymentPolicyAdmin = async (req, res) => {
   }
 }
 
-export {getPaymentPolicy, updatePaymentPolicyAdmin}
+export { getPaymentPolicy, updatePaymentPolicyAdmin }

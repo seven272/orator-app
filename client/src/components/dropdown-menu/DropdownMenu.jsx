@@ -15,8 +15,8 @@ const MENU_ITEMS = [
   { title: 'рейтинг и лента', path: '/community' },
   { title: 'испытания', path: '/challenges' },
   { title: 'магазин', path: '/shop' },
-  { title: 'база знаний', path: '/hub/knowledge' },
-  { title: 'афиша', path: '/hub/events' },
+  // { title: 'база знаний', path: '/hub/knowledge' },
+  // { title: 'афиша', path: '/hub/events' },
 ]
 
 const DropdownMenu = () => {

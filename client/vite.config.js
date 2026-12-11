@@ -31,6 +31,7 @@ function threatJsFilesAsJsx() {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process?.cwd ? process.cwd() : './', '')
+  const isRuStore = env.VITE_APP_STORE === 'rustore'
 
   return {
     base: '/',
@@ -39,58 +40,60 @@ export default defineConfig(({ mode }) => {
       react(),
       threatJsFilesAsJsx(),
       handleModuleDirectivesPlugin(),
-      legacy({
-        targets: ['defaults', 'not IE 11'],
-      }),
-      VitePWA({
-        registerType: 'autoUpdate',
-        includeAssets: [
-          'fav.jpg',
-          'apple-touch-icon.png',
-          'icon-192x192.png',
-          'icon-512x512.png',
-        ],
-        manifest: {
-          name: 'Говорикс — тренажер речи и риторики',
-          short_name: 'GovoriX',
-          description:
-            'Прокачайте навыки ораторского искусства и публичных выступлений с помощью интерактивных ИИ-тренажеров.',
-          theme_color: '#ffffff',
-          background_color: '#ffffff',
-          display: 'standalone',
-          orientation: 'portrait',
-          start_url: '/',
-          scope: '/',
-          lang: 'ru',
-          icons: [
-            {
-              src: '/icon-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-            },
-            {
-              src: '/icon-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-            },
-            {
-              src: '/icon-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any maskable',
-            },
+      !isRuStore &&
+        legacy({
+          targets: ['defaults', 'not IE 11'],
+        }),
+      !isRuStore &&
+        VitePWA({
+          registerType: 'autoUpdate',
+          includeAssets: [
+            'fav.jpg',
+            'apple-touch-icon.png',
+            'icon-192x192.png',
+            'icon-512x512.png',
           ],
-        },
-        workbox: {
-          // Увеличиваем лимит кэша до 5 МБ с учетом vendor-чанка и @vitejs/plugin-legacy
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff2}'],
-          // Запрещаем Service Worker перехватывать запросы к API
-          navigateFallbackDenylist: [/^\/api/],
-        },
-      }),
-    ],
-
+          manifest: {
+            name: 'Говорикс — тренажер речи и риторики',
+            short_name: 'GovoriX',
+            description:
+              'Прокачайте навыки ораторского искусства и публичных выступлений с помощью интерактивных ИИ-тренажеров.',
+            theme_color: '#ffffff',
+            background_color: '#ffffff',
+            display: 'standalone',
+            orientation: 'portrait',
+            start_url: '/',
+            scope: '/',
+            lang: 'ru',
+            icons: [
+              {
+                src: '/icon-192x192.png',
+                sizes: '192x192',
+                type: 'image/png',
+              },
+              {
+                src: '/icon-512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+              },
+              {
+                src: '/icon-512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable',
+              },
+            ],
+          },
+          workbox: {
+            maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+            globPatterns: [
+              '**/*.{js,css,html,ico,png,jpg,svg,woff2}',
+            ],
+            navigateFallbackDenylist: [/^\/api/],
+          },
+        }),
+    ].filter(Boolean),
+    
     optimizeDeps: {
       force: true,
       esbuildOptions: {

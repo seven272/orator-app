@@ -12,7 +12,7 @@ const TG_MINI_APP_URL = 'https://t.me/GovorixBot/govorix'
 const FooterPlatforms = ({ isInstalled, onPwaInstallClick }) => {
   const pwaTooltipTitle = isInstalled
     ? 'Приложение уже установлено'
-    : 'Установить на экран телефона'
+    : 'Установить через браузер'
 
   return (
     <div className={styles.platforms_wrapper}>
@@ -24,7 +24,7 @@ const FooterPlatforms = ({ isInstalled, onPwaInstallClick }) => {
           <button
             type="button"
             aria-label={pwaTooltipTitle}
-            className={`${styles.icon_btn} ${styles.pwa_btn} ${isInstalled ? styles.installed : ''}`}
+            className={`${styles.icon_btn} ${isInstalled ? styles.installed : ''}`}
             onClick={onPwaInstallClick}
           >
             {isInstalled ? (

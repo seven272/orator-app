@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useDispatch } from 'react-redux'
+import { useEffect, useState, useMemo } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { message } from 'antd'
 import bridge from '@vkontakte/vk-bridge'
 import { TbLock } from 'react-icons/tb'
@@ -7,9 +7,11 @@ import { PiBookOpenUserLight } from 'react-icons/pi'
 
 import {
   fetchPaymentLink,
+  fetchGetPaymentPolicy,
   clearPaymentState,
 } from '../../../redux/slices/paymentSlice'
 import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
+import { resolvePaymentPolicy } from '../../../utils/paymentPolicy'
 import styles from './CourseCheckoutModal.module.css'
 
 const CourseCheckoutModal = ({
@@ -20,14 +22,23 @@ const CourseCheckoutModal = ({
 }) => {
   const dispatch = useDispatch()
   const [isBuying, setIsBuying] = useState(false)
-  const { isVkEnvironment, vkPlatform } = usePlatformEnvironment()
-  const isPaymentAllowedInVk = ['desktop_web', 'mobile_web'].includes(
-    vkPlatform,
-  )
-  const canShowBuyButton = !isVkEnvironment || isPaymentAllowedInVk
-  const canShowWarningText = false
+  const { isVkEnvironment, platformKey } = usePlatformEnvironment()
 
-  // Блокируем скролл страницы при открытии окна
+  const { paymentRules, isPolicyLoaded } = useSelector(
+    (state) => state.payment,
+  )
+
+  const policy = useMemo(
+    () => resolvePaymentPolicy(platformKey, paymentRules, 'course'),
+    [platformKey, paymentRules],
+  )
+
+  useEffect(() => {
+    if (active && !isPolicyLoaded) {
+      dispatch(fetchGetPaymentPolicy())
+    }
+  }, [active, isPolicyLoaded, dispatch])
+
   useEffect(() => {
     document.body.style.overflow = active ? 'hidden' : 'unset'
     return () => {
@@ -35,7 +46,6 @@ const CourseCheckoutModal = ({
     }
   }, [active])
 
-  // Чистый и безопасный метод закрытия (UX-френдли, без блокировок зависшим loading)
   const handleClose = () => {
     setIsBuying(false)
     dispatch(clearPaymentState())
@@ -43,7 +53,7 @@ const CourseCheckoutModal = ({
   }
 
   const handlePaymentSubmit = async () => {
-    if (!canShowBuyButton) return
+    if (!policy.canUseYookassa) return
     setIsBuying(true)
 
     try {
@@ -92,7 +102,6 @@ const CourseCheckoutModal = ({
         className={`${styles.custom_modal_body} ${styles.body_active}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Крестик активен ВСЕГДА, чтобы модалка не стала капканом при зависании сети */}
         <span
           className={styles.custom_close_btn}
           onClick={handleClose}
@@ -142,19 +151,21 @@ const CourseCheckoutModal = ({
             </div>
           </div>
 
-          <div className={styles.checkout_price_tag}>
-            <span className={styles.checkout_price_label}>
-              К оплате:
-            </span>
-            <div className={styles.checkout_price_values}>
-              <span className={styles.checkout_actual_price}>
-                990 ₽
+          {!policy.isPaymentRestricted && (
+            <div className={styles.checkout_price_tag}>
+              <span className={styles.checkout_price_label}>
+                К оплате:
               </span>
+              <div className={styles.checkout_price_values}>
+                <span className={styles.checkout_actual_price}>
+                  990 ₽
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className={styles.checkout_buttons_wrapper}>
-            {canShowBuyButton ? (
+            {policy.canUseYookassa ? (
               <button
                 type="button"
                 className={styles.checkout_confirm_btn}
@@ -173,17 +184,10 @@ const CourseCheckoutModal = ({
                   size={16}
                   className={styles.checkout_lock_icon}
                 />
-                Оплата недоступна
+                {policy.restrictionMessage}
               </button>
             )}
           </div>
-
-          {!canShowBuyButton && canShowWarningText && (
-            <span className={styles.checkout_vk_warning}>
-              * Пожалуйста, откройте приложение в компьютерной версии
-              или перейдите на сайт govorix.ru для оплаты подписки.
-            </span>
-          )}
         </div>
       </div>
     </div>
@@ -191,3 +195,4 @@ const CourseCheckoutModal = ({
 }
 
 export default CourseCheckoutModal
+
