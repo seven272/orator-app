@@ -13,6 +13,7 @@ import {
 
 import { fetchRegisterUser } from '../../../../redux/slices/authSlice'
 import { validatePassword } from '../../../../utils/passwordValidator'
+import { usePlatformEnvironment } from '../../../../hooks/usePlatformEnvironment'
 import styles from './Register.module.css'
 
 const questions = [
@@ -29,7 +30,7 @@ const questions = [
 
 const Register = ({ showLogin }) => {
   const dispatch = useDispatch()
-
+  const { platformKey } = usePlatformEnvironment()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -111,6 +112,17 @@ const Register = ({ showLogin }) => {
 
     setLoading(true)
     try {
+      const allowedSources = [
+        'site',
+        'vk',
+        'telegram',
+        'rustore',
+        'google_play',
+      ]
+      const registeredFrom = allowedSources.includes(platformKey)
+        ? platformKey
+        : 'site'
+
       await dispatch(
         fetchRegisterUser({
           email: email.trim(),
@@ -118,6 +130,7 @@ const Register = ({ showLogin }) => {
           displayName: displayName.trim(),
           botAnswer: botAnswer.trim(),
           questionIndex: randomQuestion.questionIndex,
+          registeredFrom,
         }),
       ).unwrap()
       message.success('Регистрация прошла успешно!')
@@ -135,7 +148,7 @@ const Register = ({ showLogin }) => {
         onSubmit={handleSubmit}
         style={{ maxWidth: 370, width: '100%' }}
       >
-           {/* Имя */}
+        {/* Имя */}
         <div className={styles.input_group}>
           <div className={styles.input_wrapper}>
             <FaUser className={styles.input_icon} />
@@ -206,8 +219,6 @@ const Register = ({ showLogin }) => {
             </div>
           )}
         </div>
-
-     
 
         {/* Капча-облачко */}
         <div className={styles.captcha_cloud_container}>

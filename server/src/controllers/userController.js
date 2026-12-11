@@ -34,8 +34,14 @@ const register = async (req, res) => {
     { question: '2 + 3 * 3 = ?', answer: '11' },
   ]
 
-  const { email, password, displayName, botAnswer, questionIndex } =
-    req.body
+  const {
+    email,
+    password,
+    displayName,
+    botAnswer,
+    questionIndex,
+    registeredFrom,
+  } = req.body
 
   //  Защита от ботов
   const check = BOT_PROTECTION[questionIndex]
@@ -69,11 +75,24 @@ const register = async (req, res) => {
 
     const salt = bcrypt.genSaltSync(10)
     const hashedPassword = bcrypt.hashSync(password, salt)
+    const allowedSources = [
+      'site',
+      'vk',
+      'telegram',
+      'rustore',
+      'google_play',
+    ]
+    const validRegisteredFrom = allowedSources.includes(
+      registeredFrom,
+    )
+      ? registeredFrom
+      : 'site'
 
     const newUser = await User.create({
       email,
       displayName: displayName || email.split('@')[0], // Дефолтное имя из email
       password: hashedPassword,
+      registeredFrom: validRegisteredFrom,
       // Остальные поля (progression, streak) создадутся по дефолту из схемы
     })
 
@@ -143,7 +162,7 @@ const login = async (req, res) => {
   }
 }
 const logout = async (req, res) => {
- // 🎯 Все опции до единой должны дублировать те, что были при создании,
+  // 🎯 Все опции до единой должны дублировать те, что были при создании,
   // чтобы браузер понял, какую конкретно куку нужно уничтожить.
   res.cookie('jwt-oratory', '', {
     httpOnly: true,
@@ -1112,10 +1131,6 @@ const getUserProfile = async (req, res) => {
       .json({ message: 'Ошибка при получении данных дашборда' })
   }
 }
-
-
-
-
 
 export {
   register,

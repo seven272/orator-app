@@ -2,8 +2,13 @@
 
 import axios from 'axios'
 
-const BASE_URL =
-  import.meta.env.MODE === 'development'
+const isNativeApp =
+  Boolean(import.meta.env.VITE_APP_STORE) ||
+  Boolean(window.Capacitor?.isNativePlatform?.())
+
+const BASE_URL = isNativeApp
+  ? 'https://govorix.ru/api'
+  : import.meta.env.MODE === 'development'
     ? 'http://localhost:5020/api'
     : '/api'
 

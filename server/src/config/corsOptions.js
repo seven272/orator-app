@@ -10,6 +10,9 @@ const corsOptions = {
   origin: function (origin, callback) {
     const allowedOrigins = [
       'http://localhost:3020',
+       'https://localhost',
+      'http://localhost',
+      'capacitor://localhost',
       'http://govorix.ru',
       'https://govorix.ru',
       'https://185.251.91.253',
@@ -19,9 +22,9 @@ const corsOptions = {
       'http://185.251.91.253:3000', // Стандартный порт CRA
       'https://vk.com',
       'https://vk.ru',
-      'http://backend', // Внутреннее имя контейнера бэкенда
-      'http://backend:5000',
-      'http://frontend', // Внутреннее имя контейнера фронтенда
+      'http://orator-server', // Внутреннее имя контейнера бэкенда
+      'http://orator-server:5020',
+      'http://orator-client', // Внутреннее имя контейнера фронтенда
     ]
 
     const allowedPatterns = [
