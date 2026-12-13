@@ -5,19 +5,18 @@ import FooterNav from './footer-nav/FooterNav'
 import FooterPlatforms from './footer-platforms/FooterPlatforms'
 import FooterLegal from './footer-legal/FooterLegal'
 import IosPwaModal from '../modal/ios-pwa-modal/IosPwaModal'
-
+import BrowserPwaModal from '../modal/browser-pwa-modal/BrowserPwaModal'
 import { usePlatformEnvironment } from '../../hooks/usePlatformEnvironment'
 import { usePwaInstall } from '../../hooks/usePwaInstall'
 import styles from './Footer.module.css'
 
 const Footer = () => {
   const { platformKey } = usePlatformEnvironment()
-  const { canInstallDirectly, isInstalled, isIos, triggerInstall } =
-    usePwaInstall()
+  const { isInstalled, triggerInstall } = usePwaInstall()
 
   const [isIosModalOpen, setIsIosModalOpen] = useState(false)
+  const [isBrowserModalOpen, setIsBrowserModalOpen] = useState(false)
 
-  // Показываем блок площадок строго на обычном сайте (вне ВК, Telegram, RuStore и Google Play)
   const isWebVersion = platformKey === 'web'
 
   const handlePwaClick = async () => {
@@ -31,8 +30,10 @@ const Footer = () => {
     if (result === 'ios_guide') {
       setIsIosModalOpen(true)
     } else if (result === 'unavailable') {
+      setIsBrowserModalOpen(true)
+    } else if (result === 'dismissed') {
       message.info(
-        'Чтобы установить приложение, откройте меню браузера (⋮) и выберите «Установить приложение» или «На экран Домой»',
+        'Установить приложение можно в любой момент через меню браузера (⋮)',
       )
     }
   }
@@ -44,9 +45,7 @@ const Footer = () => {
 
         {isWebVersion && (
           <FooterPlatforms
-            canInstallDirectly={canInstallDirectly}
             isInstalled={isInstalled}
-            isIos={isIos}
             onPwaInstallClick={handlePwaClick}
           />
         )}
@@ -57,6 +56,11 @@ const Footer = () => {
       <IosPwaModal
         isOpen={isIosModalOpen}
         onClose={() => setIsIosModalOpen(false)}
+      />
+
+      <BrowserPwaModal
+        isOpen={isBrowserModalOpen}
+        onClose={() => setIsBrowserModalOpen(false)}
       />
     </>
   )
