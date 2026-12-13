@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import styles from './LeaderboardList.module.css'
 import { isValidAvatar } from '../../../utils/checkValidAvatar'
+import { getMediaUrl } from '../../../utils/getMediaUrl'
 
 const LeaderboardList = ({ user, isCurrent, activeTab }) => {
   const isTopThree = user.rank <= 3
@@ -11,10 +12,12 @@ const LeaderboardList = ({ user, isCurrent, activeTab }) => {
   const [brokenAvatar, setBrokenAvatar] = useState(false)
   const avatar = typeof user.avatar === 'string' ? user.avatar : ''
   const isValid = isValidAvatar(avatar)
+   const avatarUrl = isValid ? getMediaUrl(avatar) : ''
+
 
   return (
     <div
-      className={`
+      className={` 
         ${styles.row} 
         ${isCurrent ? styles.rowCurrentUser : ''} 
         ${user.isPremium ? styles.rowPremium : ''}
@@ -31,7 +34,7 @@ const LeaderboardList = ({ user, isCurrent, activeTab }) => {
       {/* Аватар или текстовый фоллбек */}
       {isValid && !brokenAvatar ? (
         <img
-          src={avatar}
+          src={avatarUrl}
           alt={user.displayName || 'Аватар'}
           className={styles.avatar}
           loading="lazy"

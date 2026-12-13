@@ -7,6 +7,7 @@ import { FaRegEdit } from 'react-icons/fa'
 import { fetchUpdateProfile } from '../../../../redux/slices/authSlice'
 import axiosInstance from '../../../../utils/axiosInstance'
 import usePreviewImg from '../../../../utils/usePreviewImg'
+import { getMediaUrl } from '../../../../utils/getMediaUrl'
 import styles from './ProfileForm.module.css'
 
 const ProfileForm = () => {
@@ -70,7 +71,7 @@ const ProfileForm = () => {
     }
   }
 
-  const handleAvatarChange = async (evt) => {
+    const handleAvatarChange = async (evt) => {
     const fileData = evt.target.files?.[0]
     if (!fileData) return
 
@@ -85,16 +86,9 @@ const ProfileForm = () => {
       const url = data.url
 
       if (url) {
-        const serverBaseUrl =
-          axiosInstance.defaults.baseURL || 'http://localhost:5020'
-        const cleanBaseUrl = serverBaseUrl.endsWith('/')
-          ? serverBaseUrl.slice(0, -1)
-          : serverBaseUrl
         const cleanFileUrl = url.startsWith('/') ? url : `/${url}`
-        const finalAvatarUrl = `${cleanBaseUrl}${cleanFileUrl}`
-
-        setAvatar(finalAvatarUrl)
-        handleImageChange(evt)
+        setAvatar(cleanFileUrl)
+        setImgUrl(cleanFileUrl)
       }
       message.success('Изображение загружено на сервер')
     } catch (error) {
@@ -102,6 +96,7 @@ const ProfileForm = () => {
       message.error('Ошибка при загрузке изображения')
     }
   }
+
 
   const handleResetAvatar = () => {
     const originalAvatar =
@@ -144,7 +139,7 @@ const ProfileForm = () => {
           </label>
           {imgUrl ? (
             <img
-              src={imgUrl}
+              src={getMediaUrl(imgUrl)}
               alt="Avatar Preview"
               className={styles.avatar_preview_img}
             />

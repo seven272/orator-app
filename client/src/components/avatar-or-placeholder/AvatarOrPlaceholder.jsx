@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { FaUser } from 'react-icons/fa'
 import styles from './AvatarOrPlaceholder.module.css'
 import { isValidAvatar } from '../../utils/checkValidAvatar'
+import { getMediaUrl } from '../../utils/getMediaUrl'
 
 const AvatarOrPlaceholder = ({
   user,
@@ -16,7 +17,7 @@ const AvatarOrPlaceholder = ({
   }, [user?.avatar])
 
   // 1. Неавторизованный
-  if (!user) {
+  if (!user) { 
     return (
       <div
         className={`${styles.avatar_base} ${styles[sizeClass]} ${styles.unauth_bg}`}
@@ -29,13 +30,14 @@ const AvatarOrPlaceholder = ({
 
   const { avatar, displayName } = user
   const isValid = isValidAvatar(avatar)
+  const avatarUrl = isValid ? getMediaUrl(avatar) : ''
   const fallbackBase = `${styles.avatar_base} ${styles[sizeClass]}`
 
   // 2. Реальный аватар
   if (isValid && !brokenAvatar) {
     return (
       <img
-        src={avatar}
+        src={avatarUrl}
         alt={displayName || 'Пользователь'}
         className={`${fallbackBase} ${styles.img_style}`}
         onClick={onClick}

@@ -1,22 +1,23 @@
-import { useEffect, useState} from 'react'
+import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { FaCrown, FaChevronRight } from 'react-icons/fa'
 
 import { fetchLeaderboard } from '../../../../../redux/slices/leaderboardSlice'
 import { isValidAvatar } from '../../../../../utils/checkValidAvatar'
+import { getMediaUrl } from '../../../../../utils/getMediaUrl'
 import styles from './MiniLeaderboard.module.css'
 
 const MiniLeaderboard = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
-  // Достаем данные из нового состояния слайса рейтинга
+  // Берем данные из leaderboardSlice так же, как в основном компоненте Leaderboard
   const { globalList, globalCurrentUser, status } = useSelector(
     (state) => state.leaderboard,
   )
-  // Подтягиваем данные из профиля как запасной вариант (fallback)
-  const profileUser = useSelector((state) => state.profile.user)
+  // Легкий фоллбек на авторизованного пользователя
+  const authUser = useSelector((state) => state.auth.user)
   const [brokenAvatar, setBrokenAvatar] = useState(false)
 
   useEffect(() => {
@@ -25,30 +26,32 @@ const MiniLeaderboard = () => {
     }
   }, [dispatch, globalList])
 
-  // Определяем позицию, имя и аватар текущего пользователя
+  const currentUser = globalCurrentUser || authUser
+
   const rankNumber =
-    globalCurrentUser?.rank || profileUser?.progression?.level
+    currentUser?.rank || currentUser?.progression?.level
       ? 'В рейтинге'
       : '#—'
-  const userRank = globalCurrentUser?.rank
-    ? `#${globalCurrentUser.rank}`
+  const userRank = currentUser?.rank
+    ? `#${currentUser.rank}`
     : rankNumber
-  const userScore = globalCurrentUser?.score || profileUser?.xp || 0
-  const isPremium =
-    profileUser?.isPremium || globalCurrentUser?.isPremium || false
+  const userScore = currentUser?.score ?? currentUser?.xp ?? 0
+  const isPremium = Boolean(currentUser?.isPremium)
 
-  const displayName =
-    profileUser?.displayName ||
-    globalCurrentUser?.displayName ||
-    'Аноним'
-  const avatar =
-    typeof profileUser.avatar === 'string' ? profileUser.avatar : ''
-  const isValid = isValidAvatar(avatar)
+  const displayName = currentUser?.displayName || 'Аноним'
+  const rawAvatar =
+    typeof currentUser?.avatar === 'string' ? currentUser.avatar : ''
+  const isValid = isValidAvatar(rawAvatar)
+  const avatarUrl = isValid ? getMediaUrl(rawAvatar) : ''
+
+  useEffect(() => {
+    setBrokenAvatar(false)
+  }, [avatarUrl])
 
   const medals = { 1: '🥇', 2: '🥈', 3: '🥉' }
   const displayRank =
-    globalCurrentUser?.rank && medals[globalCurrentUser.rank]
-      ? medals[globalCurrentUser.rank]
+    currentUser?.rank && medals[currentUser.rank]
+      ? medals[currentUser.rank]
       : userRank
 
   return (
@@ -77,9 +80,9 @@ const MiniLeaderboard = () => {
           >
             <span className={styles.user_rank}>{displayRank}</span>
 
-            {isValid && !brokenAvatar ? (
+            {isValid && avatarUrl && !brokenAvatar ? (
               <img
-                src={avatar}
+                src={avatarUrl}
                 alt={displayName}
                 className={styles.avatar}
                 loading="lazy"
@@ -123,3 +126,4 @@ const MiniLeaderboard = () => {
 }
 
 export default MiniLeaderboard
+

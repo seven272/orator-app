@@ -19,6 +19,7 @@ import '@vkontakte/vkui/dist/vkui.css'
 import transformVKBridgeAdaptivity from './utils/vk-utils/transformVKBridgeAdaptivity'
 import router from './router/AppRoutes'
 import store from './redux/store'
+import { usePlatformEnvironment } from './hooks/usePlatformEnvironment'
 import './assets/styles/index.css'
 
 const AppConfig = () => {
@@ -28,6 +29,7 @@ const AppConfig = () => {
   const { vk_platform } = parseURLSearchParamsForGetLaunchParams(
     window.location.search,
   )
+  const { isVkEnvironment } = usePlatformEnvironment()
 
   const tg = window.Telegram?.WebApp
   const isTelegram = Boolean(
@@ -67,8 +69,8 @@ const AppConfig = () => {
     >
       <AdaptivityProvider {...adaptivity}>
         <AppRoot
-          mode="full"
-          safeAreaInsets={isTelegram ? tgInsets : vkBridgeInsets}
+            mode={isVkEnvironment ? 'full' : 'partial'}
+  safeAreaInsets={isTelegram ? tgInsets : vkBridgeInsets}
         >
           <Provider store={store}>
             <RouterProvider router={router} />

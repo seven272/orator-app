@@ -89,6 +89,6 @@ const usePlatformEnvironment = () => {
       platformKey,
     }
   }, [])
-}
+} 
 
 export { usePlatformEnvironment }
