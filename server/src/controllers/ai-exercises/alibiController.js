@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startAlibi = async (req, res) => {
@@ -147,9 +147,12 @@ const generateAlibiResponse = async (req, res) => {
       { role: 'user', content: cleanUserMessage },
     ]
 
-    const aiRawAnswer = await sendGigaChatRequest(
+    const aiRawAnswer = await sendYandexRequest(
       finalMessagesPayload,
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     const credibilityMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
@@ -286,9 +289,11 @@ const finishAlibi = async (req, res) => {
           content: `Вот протокол допроса:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       evaluation = parseAiResponse(aiText, {
         logic: 50,

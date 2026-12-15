@@ -13,7 +13,7 @@ dotenv.config()
 const YANDEX_API_KEY = process.env.YANDEX_API_KEY || 'ВАШ_API_KEY'
 const YANDEX_FOLDER_ID =
   process.env.YANDEX_FOLDER_ID || 'ВАШ_FOLDER_ID'
-const BUCKET_NAME =
+const BUCKET_NAME = 
   process.env.YANDEX_BUCKET_NAME || 'ИМЯ_ВАШЕГО_БАКЕТА'
 const YANDEX_AWS_ACCESS_KEY_ID =
   process.env.YANDEX_AWS_ACCESS_KEY_ID || 'ИДЕНТИФИКАТОР_КЛЮЧА'

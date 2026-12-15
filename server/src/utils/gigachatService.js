@@ -9,7 +9,7 @@ import gigachatAxiosClient from './gigachatAxiosClient.js' // ваш сущес�
 const sendGigaChatRequest = async (
   messages,
   maxTokens = 700,
-  temperature = null,
+  temperature = null, 
   responseFormat = null,
 ) => {
   try {
