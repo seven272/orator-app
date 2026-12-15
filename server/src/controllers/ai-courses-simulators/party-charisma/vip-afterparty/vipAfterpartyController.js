@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -156,9 +156,12 @@ const generateVipAfterpartyResponse = async (req, res) => {
       cleanUserMessage,
     )
 
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer) throw new Error('Пустой ответ от GigaChat')
@@ -261,9 +264,10 @@ const finishVipAfterpartyTrainer = async (req, res) => {
           content: `Проанализируй это неформальное вип-знакомство:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       if (!aiText) throw new Error('Пустая строка от ИИ')
 
       evaluation = parseAiResponse(aiText, {

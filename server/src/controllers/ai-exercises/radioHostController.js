@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 //  Старт упражнения «Радиоведущий»
 const startRadioHost = async (req, res) => {
@@ -200,12 +200,15 @@ const finishRadioHost = async (req, res) => {
     let evaluation
 
     try {
-      const aiJsonResult = await sendGigaChatRequest(
+      const aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: PROMPT },
           { role: 'user', content: userSpeechText },
         ],
-        700,
+        {
+          mode: 'judge',
+          maxTokens: 700,
+        },
       )
 
       evaluation = parseAiResponse(aiJsonResult, {
@@ -215,7 +218,7 @@ const finishRadioHost = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в радио-тренажере:',
+        'Сбой сети yandex в радио-тренажере:',
         apiError.message,
       )
     }

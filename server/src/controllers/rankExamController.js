@@ -2,9 +2,9 @@ import User from '../models/User.js'
 import RankExamSession from '../models/RankExamSession.js'
 import { RANK_EXAMS_CONFIG } from '../assets/prompts/rankExamPrompts.js'
 import { calculateSpeakerProgress } from '../utils/rankService.js'
-import { sendGigaChatRequest } from '../utils/gigachatService.js'
 import { parseAiResponse } from '../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../utils/speechService.js'
+import { sendYandexRequest } from '../utils/yandexLlmService.js'
 
 /**
  * POST /api/rank/exam/start
@@ -180,13 +180,16 @@ const finishRankExam = async (req, res) => {
     let evaluation = null
 
     try {
-      const aiJsonResult = await sendGigaChatRequest(
+      const aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: judgePrompt },
           { role: 'user', content: userSpeech.trim() },
         ],
-        800,
-        0.2,
+        {
+          mode: 'judge',
+          maxTokens: 800,
+          temperature: 0.2,
+        },
       )
 
       const fallbackCriteria = Object.fromEntries(

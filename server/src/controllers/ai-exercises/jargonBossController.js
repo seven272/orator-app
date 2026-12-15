@@ -1,9 +1,9 @@
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startJargonBoss = async (req, res) => {
@@ -26,7 +26,9 @@ const startJargonBoss = async (req, res) => {
         ...exerciseData,
         reputation: 50, // Стартовый Авторитет (вместо credibility)
       },
-       messages: question ? [{ role: 'assistant', text: question }] : [],
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -108,7 +110,7 @@ const generateJargonResponse = async (req, res) => {
       Number(session.exerciseData.reputation) || 50
     const keywordsList = session.exerciseData.keywords || []
 
-     if (isLastAttempt) {
+    if (isLastAttempt) {
       session.messages.push({ role: 'user', text: cleanUserMessage })
       await session.save()
 
@@ -119,7 +121,6 @@ const generateJargonResponse = async (req, res) => {
         isFinished: true,
       })
     }
-
 
     // Формируем жесткий системный промпт для ИИ-оппонента
     const PROMPT = `Ты — наглый, напористый уличный или бытовой оппонент. Ты ведешь агрессивный или вызывающий диалог в реальном времени.
@@ -149,7 +150,6 @@ const generateJargonResponse = async (req, res) => {
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня авторитета: ###+число или ###-число (от -15 до +15 в зависимости от смелости, четкости ответа и использования ключевых слов).
 Пример идеального ответа: "Слышь, ладно, тут ты правильно раскидал. Но за место перед подъездом все равно перетрем. ###+10"`
 
-   
     const historyMessages = session.messages
       .filter((m) => m.text !== 'Пользователь промолчал')
       .map((m) => ({
@@ -164,9 +164,12 @@ const generateJargonResponse = async (req, res) => {
     ]
     // Запрос к GigaChat API
 
-    const aiRawAnswer = await sendGigaChatRequest(
+    const aiRawAnswer = await sendYandexRequest(
       finalMessagesPayload,
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     // Парсим маркер изменения авторитета (###+10 или ###-5)
@@ -321,9 +324,11 @@ const finishJargonBoss = async (req, res) => {
           content: `Вот протокол беседы:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         context_match: 50,
         voice_firmness: 50,
@@ -331,7 +336,7 @@ const finishJargonBoss = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat при финализации Разрули Тёрки:',
+        'Сбой сети yandex при финализации Разрули Тёрки:',
         apiError.message,
       )
     }

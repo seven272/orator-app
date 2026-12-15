@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startEmpathySpark = async (req, res) => {
@@ -165,14 +165,14 @@ const generateEmpathyResponse = async (req, res) => {
 
     // Запрос к GigaChat API с защитным фоллбеком
     try {
-      aiRawAnswer = await sendGigaChatRequest(
-        finalMessagesPayload,
-        400,
-      )
-    } catch (gigaError) {
+      aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
+    } catch (yaError) {
       console.error(
-        '⚠️ [Сбой сети GigaChat] Локальный фоллбек эмпатии активирован:',
-        gigaError.message,
+        '⚠️ [Сбой сети Yandex] Локальный фоллбек эмпатии активирован:',
+        yaError.message,
       )
 
       // Локальная симуляция поведения собеседника, если сервера Сбера перегружены
@@ -331,9 +331,13 @@ const finishEmpathySpark = async (req, res) => {
           content: `Вот протокол психологической беседы:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+     
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+       const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
+
       evaluation = parseAiResponse(aiText, {
         validation: 50,
         active_listening: 50,

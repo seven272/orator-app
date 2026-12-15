@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startStarBridge = async (req, res) => {
@@ -26,7 +26,7 @@ const startStarBridge = async (req, res) => {
         ...exerciseData,
         attention: 20, // Внимание на минимуме (20%), нужно зацепить
       },
-       messages: question
+      messages: question
         ? [{ role: 'assistant', text: question }]
         : [],
     })
@@ -112,7 +112,7 @@ const generateStarResponse = async (req, res) => {
     const currentAttention =
       Number(session.exerciseData.attention) || 20
 
-        if (isLastAttempt) {
+    if (isLastAttempt) {
       session.messages.push({ role: 'user', text: cleanUserMessage })
       await session.save()
 
@@ -151,7 +151,7 @@ const generateStarResponse = async (req, res) => {
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня внимания: ###+число или ###-число (от -20 до +20 в зависимости от силы хука пользователя).
 Пример идеального ответа: "Хм, звучит любопытно. И какова маржинальность этой вашей платформы? ###+15"`
 
-     const historyMessages = session.messages
+    const historyMessages = session.messages
       .filter((m) => m.text !== 'Пользователь промолчал')
       .map((m) => ({
         role: m.role,
@@ -168,14 +168,14 @@ const generateStarResponse = async (req, res) => {
 
     // Запрос к GigaChat API с фоллбеком
     try {
-      aiRawAnswer = await sendGigaChatRequest(
-        finalMessagesPayload,
-        400,
-      )
-    } catch (gigaError) {
+      aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
+    } catch (yaError) {
       console.error(
-        '⚠️ [Сбой сети GigaChat] Фоллбек внимания кумира активирован:',
-        gigaError.message,
+        '⚠️ [Сбой сети yandex] Фоллбек внимания кумира активирован:',
+        yaError.message,
       )
 
       if (currentAttention < 40) {
@@ -330,9 +330,11 @@ const finishStarBridge = async (req, res) => {
           content: `Вот протокол питча в лифте:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         hook_power: 50,
         offer_clarity: 50,

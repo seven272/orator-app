@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startDebate = async (req, res) => {
   try {
@@ -100,17 +100,19 @@ const generateDebateResponse = async (req, res) => {
 
     let aiAnswer = ''
 
-
     // 3. Отправляем в GigaChat через единый сервис
     try {
       // Автоматически применится модель из .env, лимит 300 токенов
-      aiAnswer = await sendGigaChatRequest(
+      aiAnswer = await sendYandexRequest(
         [{ role: 'user', content: PROMPT }],
-        300,
+        {
+          mode: 'chat',
+          maxTokens: 300,
+        },
       )
     } catch (gigaError) {
       console.error(
-        '⚠️ [Сбой GigaChat в Дебатах] Локальный фоллбек оппонента активирован:',
+        '⚠️ [Сбой Яндекс в Дебатах] Локальный фоллбек оппонента активирован:',
         gigaError.message,
       )
 
@@ -257,9 +259,11 @@ const finishDebate = async (req, res) => {
           content: `Проанализируй этот диалог:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       // Вызываем универсальный парсер одной строкой, передавая дефолты для Дебатов
       evaluation = parseAiResponse(aiText, {

@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startKnockout = async (req, res) => {
@@ -154,11 +154,11 @@ const generateKnockoutResponse = async (req, res) => {
       { role: 'user', content: cleanUserMessage },
     ]
 
-    // Запрос к GigaChat
-    const aiRawAnswer = await sendGigaChatRequest(
-      finalMessagesPayload,
-      400,
-    )
+    // Запрос к yandex
+    const aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
 
     // Парсим изменение репутации (###+10)
     const repMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
@@ -299,9 +299,10 @@ const finishKnockout = async (req, res) => {
           content: `Вот протокол стендап-дуэли:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       evaluation = parseAiResponse(aiText, {
         reaction: 50,
@@ -310,7 +311,7 @@ const finishKnockout = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в Остроумном нокауте:',
+        'Сбой сети Yandex в Остроумном нокауте:',
         apiError.message,
       )
     }

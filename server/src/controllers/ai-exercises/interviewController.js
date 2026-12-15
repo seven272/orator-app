@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startInterview = async (req, res) => {
   try {
@@ -107,16 +107,19 @@ const generateInterviewResponse = async (req, res) => {
     // 4. Запрос к GigaChat
 
     // Безопасное извлечение ответа GigaChat с указанием индекса [0] массива choices
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      }
     )
 
     if (!aiAnswer) {
       console.error(
-        '❌ [BACK-DEBUG] GigaChat вернул пустой ответ в интервью',
+        '❌ [BACK-DEBUG] Yandex вернул пустой ответ в интервью',
       )
-      throw new Error('Empty GigaChat response')
+      throw new Error('Empty Yandex response')
     }
 
     // cохраняем в историю чата в БД оба сообщения (в виде чистого текста)
@@ -146,7 +149,7 @@ const generateInterviewResponse = async (req, res) => {
     })
   } catch (error) {
     console.error(
-      'Ошибка при вызове GigaChat из sendUserResponse:',
+      'Ошибка при вызове Yandex из sendUserResponse:',
       error.response?.data || error.message,
     )
     // Если API недоступен, возвращаем вежливое сообщение вместо краша
@@ -254,9 +257,10 @@ const finishInterview = async (req, res) => {
           content: `Проанализируй этот диалог:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+       const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       // Вызываем универсальный парсер одной строкой
       evaluation = parseAiResponse(aiText, {
@@ -265,7 +269,7 @@ const finishInterview = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat (ECONNRESET) в Интервью:',
+        'Сбой сети Yandex (ECONNRESET) в Интервью:',
         apiError.message,
       )
     }

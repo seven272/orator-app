@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startToastCritic = async (req, res) => {
@@ -157,11 +157,14 @@ const generateToastCriticResponse = async (req, res) => {
       { role: 'user', content: cleanUserMessage },
     ]
 
-    // Запрос к GigaChat API
+    // Запрос к API
 
-    const aiRawAnswer = await sendGigaChatRequest(
+    const aiRawAnswer = await sendYandexRequest(
       finalMessagesPayload,
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     // Парсим маркер изменения отклика зала
@@ -313,9 +316,10 @@ const finishToastCritic = async (req, res) => {
           content: `Вот стенограмма застолья:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       evaluation = parseAiResponse(aiText, {
         structure_match: 50,
         humor_charisma: 50,

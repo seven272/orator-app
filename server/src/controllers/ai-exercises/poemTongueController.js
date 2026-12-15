@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. Старт упражнения «Тяжелая дикция»
 const startPoemTongue = async (req, res) => {
@@ -80,7 +80,8 @@ const responsePoemTongue = async (req, res) => {
       await session.save()
 
       return res.status(200).json({
-        answer: 'Вы ничего не прочитали, оценить дикцию невозможно...',
+        answer:
+          'Вы ничего не прочитали, оценить дикцию невозможно...',
         isFinished: true,
         isError: true,
       })
@@ -204,12 +205,15 @@ const finishPoemTongue = async (req, res) => {
     let evaluation
 
     try {
-      const aiJsonResult = await sendGigaChatRequest(
+      const aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: PROMPT },
           { role: 'user', content: userSpeechText },
         ],
-        700,
+        {
+          mode: 'judge',
+          maxTokens: 700,
+        },
       )
 
       evaluation = parseAiResponse(aiJsonResult, {
@@ -218,7 +222,7 @@ const finishPoemTongue = async (req, res) => {
         errorsCount: 50,
       })
     } catch (apiError) {
-      console.error('Сбой сети GigaChat в дикции:', apiError.message)
+      console.error('Сбой сети Yandex в дикции:', apiError.message)
     }
 
     if (!evaluation) {

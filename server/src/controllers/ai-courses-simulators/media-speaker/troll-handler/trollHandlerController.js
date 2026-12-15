@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -27,12 +27,10 @@ const startTrollHandlerTrainer = async (req, res) => {
     }
 
     if (progress.currentBlockIndex !== 1) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
-        })
+      return res.status(400).json({
+        message:
+          'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
+      })
     }
 
     const preview = `Прямой эфир запущен. В чате появляется: ${exerciseData.role}. Контекст ситуации: ${exerciseData.context}`
@@ -55,12 +53,10 @@ const startTrollHandlerTrainer = async (req, res) => {
       .json({ preview, question, progressData: progress })
   } catch (error) {
     console.error('Error in startTrollHandlerTrainer:', error)
-    res
-      .status(500)
-      .json({
-        message: 'Ошибка сервера при старте тренажера троллинга',
-        error: error.message,
-      })
+    res.status(500).json({
+      message: 'Ошибка сервера при старте тренажера троллинга',
+      error: error.message,
+    })
   }
 }
 
@@ -81,12 +77,10 @@ const generateTrollResponse = async (req, res) => {
       !progress ||
       !progress.blocksProgress?.aiWorkout?.currentSession
     ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Активная сессия тренажера не найдена. Начните сначала.',
-        })
+      return res.status(400).json({
+        message:
+          'Активная сессия тренажера не найдена. Начните сначала.',
+      })
     }
 
     const session = progress.blocksProgress.aiWorkout.currentSession
@@ -94,11 +88,9 @@ const generateTrollResponse = async (req, res) => {
       session.status !== 'active' ||
       session.workoutConfigId !== 'troll_handler'
     ) {
-      return res
-        .status(400)
-        .json({
-          message: 'Эта сессия уже завершена или некорректна.',
-        })
+      return res.status(400).json({
+        message: 'Эта сессия уже завершена или некорректна.',
+      })
     }
 
     const { role, topic, context } = session.exerciseData
@@ -165,9 +157,12 @@ const generateTrollResponse = async (req, res) => {
       cleanUserMessage,
     )
 
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer)
@@ -200,12 +195,10 @@ const generateTrollResponse = async (req, res) => {
     })
   } catch (error) {
     console.error('Ошибка в generateTrollResponse:', error.message)
-    res
-      .status(503)
-      .json({
-        answer:
-          'Тролль на секунду замолчал, подбирая новые слова. Повторите фразу.',
-      })
+    res.status(503).json({
+      answer:
+        'Тролль на секунду замолчал, подбирая новые слова. Повторите фразу.',
+    })
   }
 }
 
@@ -230,11 +223,9 @@ const finishTrollHandlerTrainer = async (req, res) => {
 
     const session = progress.blocksProgress?.aiWorkout?.currentSession
     if (!session || session.workoutConfigId !== 'troll_handler') {
-      return res
-        .status(400)
-        .json({
-          message: 'Нет активной сессии для данного тренажера',
-        })
+      return res.status(400).json({
+        message: 'Нет активной сессии для данного тренажера',
+      })
     }
 
     const meaningfulMessages = session.messages.filter(
@@ -278,9 +269,10 @@ const finishTrollHandlerTrainer = async (req, res) => {
           content: `Проанализируй этот словесный поединок спикера против хейтера:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       if (!aiText) throw new Error('Пустая строка ответа от ИИ')
 
       evaluation = parseAiResponse(aiText, {
@@ -348,11 +340,9 @@ const finishTrollHandlerTrainer = async (req, res) => {
     })
   } catch (error) {
     console.error('Ошибка финализации тренажера троллинга:', error)
-    return res
-      .status(500)
-      .json({
-        message: 'Внутренняя ошибка сервера при фиксации результатов',
-      })
+    return res.status(500).json({
+      message: 'Внутренняя ошибка сервера при фиксации результатов',
+    })
   }
 }
 

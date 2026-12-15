@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -154,9 +154,12 @@ const generateHrScreenerResponse = async (req, res) => {
     )
 
     // Запрос к GigaChat
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer) throw new Error('Пустой ответ от GigaChat')
@@ -257,9 +260,11 @@ const finishHrScreenerTrainer = async (req, res) => {
           content: `Проанализируй это чат-интервью:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         softSkills: 40,
         starStructure: 40,

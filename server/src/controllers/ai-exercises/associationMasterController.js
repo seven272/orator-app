@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startAssociationMaster = async (req, res) => {
@@ -229,9 +229,12 @@ const finishAssociationMaster = async (req, res) => {
           content: `Вот стенограмма выступления:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+       const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
+
 
       evaluation = parseAiResponse(aiText, {
         originality_score: 50,

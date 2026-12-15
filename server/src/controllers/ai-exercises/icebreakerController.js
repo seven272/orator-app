@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startIcebreaker = async (req, res) => {
   try {
@@ -120,10 +120,10 @@ const generateIcebreakerResponse = async (req, res) => {
     ]
 
     // 4. Запрос к GigaChat
-    const aiRawAnswer = await sendGigaChatRequest(
-      finalMessagesPayload,
-      400,
-    )
+    const aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
 
     // 5. Парсим изменение тепла (###+10) и чистим текст
     const warmthMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
@@ -274,9 +274,10 @@ const finishIcebreaker = async (req, res) => {
           content: `Вот итог беседы:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       // Парсим ответ универсальной утилитой под критерии Ледокола
       evaluation = parseAiResponse(aiText, {
         empathy: 50,

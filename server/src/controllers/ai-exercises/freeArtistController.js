@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. ИНИЦИАЛИЗАЦИЯ СЕССИИ (СТАРТ)
 const startFreeArtist = async (req, res) => {
@@ -210,7 +210,12 @@ const finishFreeArtist = async (req, res) => {
       ]
       const countTokens = 800
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+       const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 800,
+      })
+
+
       evaluation = parseAiResponse(aiText, {
         logic_structure: 50,
         persuasiveness_vocabulary: 50,

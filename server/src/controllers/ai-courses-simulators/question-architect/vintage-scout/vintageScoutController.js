@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -24,12 +24,10 @@ const startVintageScoutTrainer = async (req, res) => {
     }
 
     if (progress.currentBlockIndex !== 1) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
-        })
+      return res.status(400).json({
+        message:
+          'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
+      })
     }
 
     const preview = `Вы начинаете диалог с целью глубинной разведки информации. Ваша цель: ${exerciseData.role}. Тема: "${exerciseData.topic}".\n${exerciseData.context}\n\nСобеседник настроен настороженно, внимательно осматривает вас и ждет ваших вопросов...`
@@ -49,13 +47,11 @@ const startVintageScoutTrainer = async (req, res) => {
     return res.status(201).json({ preview, question })
   } catch (error) {
     console.error('Error in startVintageScoutTrainer:', error)
-    res
-      .status(500)
-      .json({
-        message:
-          'Ошибка сервера при старте тренажера Винтажный раритет',
-        error: error.message,
-      })
+    res.status(500).json({
+      message:
+        'Ошибка сервера при старте тренажера Винтажный раритет',
+      error: error.message,
+    })
   }
 }
 
@@ -73,12 +69,10 @@ const generateVintageScoutResponse = async (req, res) => {
       !progress ||
       !progress.blocksProgress?.aiWorkout?.currentSession
     ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Активная сессия тренажера не найдена. Начните сначала.',
-        })
+      return res.status(400).json({
+        message:
+          'Активная сессия тренажера не найдена. Начните сначала.',
+      })
     }
 
     const session = progress.blocksProgress.aiWorkout.currentSession
@@ -98,13 +92,11 @@ const generateVintageScoutResponse = async (req, res) => {
           'Ошибка STT в тренажере Винтажный раритет:',
           speechError,
         )
-        return res
-          .status(500)
-          .json({
-            message:
-              'Не удалось распознать вашу речь. Пожалуйста, повторите запись.',
-            error: speechError.message,
-          })
+        return res.status(500).json({
+          message:
+            'Не удалось распознать вашу речь. Пожалуйста, повторите запись.',
+          error: speechError.message,
+        })
       }
     } else {
       return res
@@ -141,9 +133,12 @@ const generateVintageScoutResponse = async (req, res) => {
       cleanUserMessage,
     )
 
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer) {
@@ -175,12 +170,10 @@ const generateVintageScoutResponse = async (req, res) => {
       'Ошибка в generateVintageScoutResponse:',
       error.message,
     )
-    res
-      .status(503)
-      .json({
-        answer:
-          'Продавец отвлекся на звонок по второму телефону. Пожалуйста, повторите ваш вопрос.',
-      })
+    res.status(503).json({
+      answer:
+        'Продавец отвлекся на звонок по второму телефону. Пожалуйста, повторите ваш вопрос.',
+    })
   }
 }
 
@@ -250,9 +243,11 @@ const finishVintageScoutTrainer = async (req, res) => {
           content: `Проанализируй этот диалог глубинной разведки и сбора данных:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       evaluation = parseAiResponse(aiText, {
         openQuestions: 40,
@@ -317,12 +312,10 @@ const finishVintageScoutTrainer = async (req, res) => {
       'Ошибка финализации тренажера Винтажный раритет:',
       error,
     )
-    return res
-      .status(500)
-      .json({
-        message:
-          'Внутренняя ошибка сервера при фиксации результатов тренажера',
-      })
+    return res.status(500).json({
+      message:
+        'Внутренняя ошибка сервера при фиксации результатов тренажера',
+    })
   }
 }
 

@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startMetaphor = async (req, res) => {
@@ -25,7 +25,9 @@ const startMetaphor = async (req, res) => {
         ...exerciseData,
         understanding: 0, // Стартовое понимание на нуле — ИИ пока ничего не понимает
       },
-      messages: question ? [{ role: 'assistant', text: question }] : [],
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({ preview, question })
@@ -154,12 +156,14 @@ const generateMetaphorResponse = async (req, res) => {
       ...historyMessages,
       { role: 'user', content: cleanUserMessage },
     ]
-    // Запрос к GigaChat
-    const aiRawAnswer = await sendGigaChatRequest(
+    // Запрос к ya
+    const aiRawAnswer = await sendYandexRequest(
       finalMessagesPayload,
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
-
     // Парсим изменение понимания (###+12)
     const understandingMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
     const understandingChange = understandingMatch
@@ -300,9 +304,11 @@ const finishMetaphor = async (req, res) => {
           content: `Вот протокол объяснения термина:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         accuracy: 50,
         simplicity: 50,

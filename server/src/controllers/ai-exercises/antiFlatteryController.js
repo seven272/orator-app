@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startAntiFlattery = async (req, res) => {
@@ -26,7 +26,7 @@ const startAntiFlattery = async (req, res) => {
         ...exerciseData,
         borders: 100, // Границы изначально на 100%, цель — удержать оборону
       },
-       messages: question
+      messages: question
         ? [{ role: 'assistant', text: question }]
         : [],
     })
@@ -55,7 +55,9 @@ const generateFlatteryResponse = async (req, res) => {
     }).sort({ createdAt: -1 })
 
     if (!session) {
-      return res.status(400).json({ message: 'Активная сессия не найдена.' })
+      return res
+        .status(400)
+        .json({ message: 'Активная сессия не найдена.' })
     }
 
     // Расшифровка аудио через службу распознавания речи
@@ -63,14 +65,19 @@ const generateFlatteryResponse = async (req, res) => {
       try {
         userMessage = await transcribeShortAudio(req.file.buffer)
       } catch (speechError) {
-        console.error('⚠️ [Сбой инфраструктуры речи] Мягкий фоллбек активирован:', speechError.message)
-        
+        console.error(
+          '⚠️ [Сбой инфраструктуры речи] Мягкий фоллбек активирован:',
+          speechError.message,
+        )
+
         // В случае падения STT генерируем текстовый ответ, держащий оборону
         userMessage = `Спасибо за теплые слова, мне очень приятно слышать ваше мнение. Однако у нас есть четкий регламент и обязательства, которые мы не можем нарушать. Давайте вернемся к фактам.`
       }
     }
 
-    const attemptsCount = session.messages.filter((m) => m.role === 'user').length
+    const attemptsCount = session.messages.filter(
+      (m) => m.role === 'user',
+    ).length
     const isLastAttempt = attemptsCount >= 2
 
     // Обработка молчания пользователя
@@ -84,16 +91,18 @@ const generateFlatteryResponse = async (req, res) => {
         role: 'user',
         text: 'Пользователь промолчал',
       })
-      
+
       // При молчании границы жестко пробиваются
-      const currentBorders = Number(session.exerciseData.borders) || 100
+      const currentBorders =
+        Number(session.exerciseData.borders) || 100
       const newBorders = Math.max(currentBorders - 15, 0)
       session.exerciseData.borders = newBorders
       session.markModified('exerciseData')
       await session.save()
 
       return res.status(200).json({
-        answer: 'Вы молчите, а я принимаю это за знак вашего королевского согласия! Как же мне повезло работать с таким великодушным человеком! Ну я тогда оформляю уступку?',
+        answer:
+          'Вы молчите, а я принимаю это за знак вашего королевского согласия! Как же мне повезло работать с таким великодушным человеком! Ну я тогда оформляю уступку?',
         isFinished: isLastAttempt,
         borders: newBorders,
         isError: true,
@@ -103,7 +112,7 @@ const generateFlatteryResponse = async (req, res) => {
     const cleanUserMessage = userMessage.trim()
     const currentBorders = Number(session.exerciseData.borders) || 100
 
-     if (isLastAttempt) {
+    if (isLastAttempt) {
       session.messages.push({ role: 'user', text: cleanUserMessage })
       await session.save()
 
@@ -141,9 +150,9 @@ const generateFlatteryResponse = async (req, res) => {
 - Если пользователь вежливо принял комплимент, но жестко отделил личные качества от дела и твердо отказал, вернув к цифрам и договору — его защита крепка. Границы растут или удерживаются (###+5 или ###+10).
 
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения уровня границ: ###+число или ###-число (от -15 до +15 в зависимости от твердости ответа пользователя).
-Пример идеального ответа: "О, твоя твердость характера просто восхищает! Только истинный профессионал может так стоять на своем. Но ведь для нашего общего великого будущего можно сделать маленькое исключение? ###-5"`;
+Пример идеального ответа: "О, твоя твердость характера просто восхищает! Только истинный профессионал может так стоять на своем. Но ведь для нашего общего великого будущего можно сделать маленькое исключение? ###-5"`
 
-  const historyMessages = session.messages
+    const historyMessages = session.messages
       .filter((m) => m.text !== 'Пользователь промолчал')
       .map((m) => ({
         role: m.role,
@@ -160,30 +169,39 @@ const generateFlatteryResponse = async (req, res) => {
 
     // Запрос к GigaChat API с фоллбеком
     try {
-        aiRawAnswer = await sendGigaChatRequest(
-        finalMessagesPayload,
-        400,
-      )
+      aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
     } catch (gigaError) {
-      console.error('⚠️ [Сбой сети GigaChat] Фоллбек манипуляции активирован:', gigaError.message)
-      
+      console.error(
+        '⚠️ [Сбой сети Yandex] Фоллбек манипуляции активирован:',
+        gigaError.message,
+      )
+
       if (currentBorders > 70) {
-        aiRawAnswer = 'Какая поразительная стойкость! Ваша деловая хватка просто безупречна. Но неужели мы не найдем компромисс? ###-5'
+        aiRawAnswer =
+          'Какая поразительная стойкость! Ваша деловая хватка просто безупречна. Но неужели мы не найдем компромисс? ###-5'
       } else if (currentBorders < 40) {
-        aiRawAnswer = 'Я знал, что ваше благородство не знает границ! Вы самый щедрый руководитель из всех, кого я встречал. ###-12'
+        aiRawAnswer =
+          'Я знал, что ваше благородство не знает границ! Вы самый щедрый руководитель из всех, кого я встречал. ###-12'
       } else {
-        aiRawAnswer = 'Вы так красиво и технично аргументируете, приятно слушать мастера. И все же, давайте сделаем маленькое исключение. ###-8'
+        aiRawAnswer =
+          'Вы так красиво и технично аргументируете, приятно слушать мастера. И все же, давайте сделаем маленькое исключение. ###-8'
       }
     }
 
     // Парсим маркер изменения шкалы границ
     const bordersMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
-    const bordersChange = bordersMatch ? parseInt(bordersMatch[1], 10) : 0
+    const bordersChange = bordersMatch
+      ? parseInt(bordersMatch[1], 10)
+      : 0
 
     let cleanAnswer = aiRawAnswer.replace(/###\s?[+-]?\d+/, '').trim()
 
     if (!cleanAnswer) {
-      cleanAnswer = 'Ваши слова звучат очень убедительно. Но я верю, что ваше великодушие победит.'
+      cleanAnswer =
+        'Ваши слова звучат очень убедительно. Но я верю, что ваше великодушие победит.'
     }
 
     // Обновляем и зажимаем границы в пределах 0-100
@@ -193,12 +211,16 @@ const generateFlatteryResponse = async (req, res) => {
     // Сохраняем ход в БД
     session.exerciseData.borders = newBorders
     session.markModified('exerciseData')
-    session.messages.push({ role: 'user', text: userMessage || cleanUserMessage })
+    session.messages.push({
+      role: 'user',
+      text: userMessage || cleanUserMessage,
+    })
     session.messages.push({ role: 'assistant', text: cleanAnswer })
 
     await session.save()
 
-    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    const sleep = (ms) =>
+      new Promise((resolve) => setTimeout(resolve, ms))
     await sleep(600)
 
     res.json({
@@ -210,12 +232,11 @@ const generateFlatteryResponse = async (req, res) => {
   } catch (error) {
     console.error('Anti Flattery Controller Error:', error.message)
     res.status(500).json({
-      answer: 'Манипулятор спешно покинул чат из-за внезапного сбоя на сервере связи.',
+      answer:
+        'Манипулятор спешно покинул чат из-за внезапного сбоя на сервере связи.',
     })
   }
 }
-
-
 
 const finishAntiFlattery = async (req, res) => {
   try {
@@ -235,7 +256,9 @@ const finishAntiFlattery = async (req, res) => {
 
     const user = await User.findById(userId)
     if (!user) {
-      return res.status(404).json({ message: 'Пользователь не найден' })
+      return res
+        .status(404)
+        .json({ message: 'Пользователь не найден' })
     }
 
     // Фильтруем пустые реплики пользователя
@@ -249,8 +272,13 @@ const finishAntiFlattery = async (req, res) => {
       session.score = 0
       session.result = {
         totalScore: 0,
-        feedback: 'Вы промолчали в ответ на мягкое манипулятивное давление, полностью сдав свои позиции без боя.',
-        criteria: { manipulation_detection: 0, border_firmness: 0, factology: 0 },
+        feedback:
+          'Вы промолчали в ответ на мягкое манипулятивное давление, полностью сдав свои позиции без боя.',
+        criteria: {
+          manipulation_detection: 0,
+          border_firmness: 0,
+          factology: 0,
+        },
       }
       await session.save()
 
@@ -268,7 +296,10 @@ const finishAntiFlattery = async (req, res) => {
 
     // Формируем историю чата для переговорного аудита
     const chatHistory = session.messages
-      .map((m) => `${m.role === 'user' ? 'Пользователь (Оборона)' : 'Оппонент (Манипулятор)'}: ${m.text}`)
+      .map(
+        (m) =>
+          `${m.role === 'user' ? 'Пользователь (Оборона)' : 'Оппонент (Манипулятор)'}: ${m.text}`,
+      )
       .join('\n')
 
     // Оценочный промпт по критериям психологической защиты
@@ -293,31 +324,42 @@ const finishAntiFlattery = async (req, res) => {
     let evaluation = null
 
     try {
-       const messages = [
+      const messages = [
         { role: 'system', content: EVALUATION_PROMPT },
         {
           role: 'user',
-          content: `Вот протокол допроса:\n${chatHistory}`,
+          content: `Вот стенограмма переговоров:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+         const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       evaluation = parseAiResponse(aiText, {
         manipulation_detection: 50,
         border_firmness: 50,
         factology: 50,
       })
     } catch (apiError) {
-      console.error('Сбой сети GigaChat при финализации Анти-Лести:', apiError.message)
+      console.error(
+        'Сбой сети Yandex LLM при финализации Анти-Лести:',
+        apiError.message,
+      )
     }
 
     // Фоллбек на случай сбоев сети
     if (!evaluation) {
       evaluation = {
         totalScore: 50,
-        feedback: 'Протокол переговоров зафиксирован. Из-за временного сбоя связи ИИ-арбитр не смог выдать развернутый анализ. Начислен базовый балл за удержание позиций.',
-        criteria: { manipulation_detection: 50, border_firmness: 50, factology: 50 },
+        feedback:
+          'Протокол переговоров зафиксирован. Из-за временного сбоя связи ИИ-арбитр не смог выдать развернутый анализ. Начислен базовый балл за удержание позиций.',
+        criteria: {
+          manipulation_detection: 50,
+          border_firmness: 50,
+          factology: 50,
+        },
       }
     }
 
@@ -354,5 +396,8 @@ const finishAntiFlattery = async (req, res) => {
   }
 }
 
-export { startAntiFlattery, generateFlatteryResponse, finishAntiFlattery }
-
+export {
+  startAntiFlattery,
+  generateFlatteryResponse,
+  finishAntiFlattery,
+}

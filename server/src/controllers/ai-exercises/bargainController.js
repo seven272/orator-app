@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startBargain = async (req, res) => {
@@ -16,7 +16,7 @@ const startBargain = async (req, res) => {
 
     // Первая реплика упрямого продавца берется напрямую из настроек сценария
     const question = exerciseData.init_phrase
- 
+
     await AiExercise.create({
       userId,
       exerciseType: 'ai-bargain',
@@ -26,7 +26,9 @@ const startBargain = async (req, res) => {
         currentPrice: Number(exerciseData.initial_price), // Начальная цена сделки
         targetPrice: Number(exerciseData.target_price), // Желаемая цена для пользователя
       },
-      messages: question ? [{ role: 'assistant', text: question }] : [],
+      messages: question
+        ? [{ role: 'assistant', text: question }]
+        : [],
     })
 
     res.status(201).json({
@@ -109,7 +111,7 @@ const generateBargainResponse = async (req, res) => {
     const currentPrice = Number(session.exerciseData.currentPrice)
     const targetPrice = Number(session.exerciseData.targetPrice)
 
-     if (isLastAttempt) {
+    if (isLastAttempt) {
       session.messages.push({ role: 'user', text: cleanUserMessage })
       await session.save()
 
@@ -146,7 +148,7 @@ const generateBargainResponse = async (req, res) => {
 В САМОМ КОНЦЕ ответа строго добавь маркер изменения итоговой стоимости: ###-число или ###-0 если скидку не даешь. Размер скидки определяй по силе аргумента (например, ###-15000 или ###-50000). Пиши строго общую скидку, на которую снижаешь текущую цену.
 Пример идеального ответа: "Ну хорошо, раз вы заберете машину прямо сегодня без осмотра в сервисе, я готов скинуть немного. Забирайте за миллион четыреста. ###-100000"`
 
-      const historyMessages = session.messages
+    const historyMessages = session.messages
       .filter((m) => m.text !== 'Пользователь промолчал')
       .map((m) => ({
         role: m.role,
@@ -158,10 +160,13 @@ const generateBargainResponse = async (req, res) => {
       ...historyMessages,
       { role: 'user', content: cleanUserMessage },
     ]
-    // Запрос к GigaCha
-    const aiRawAnswer = await sendGigaChatRequest(
+    // Запрос к Yandex
+    const aiRawAnswer = await sendYandexRequest(
       finalMessagesPayload,
-      400,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     // Парсим сумму, на которую ИИ снизил цену (###-50000)
@@ -307,9 +312,12 @@ const finishBargain = async (req, res) => {
           content: `Вот протокол коммерческого торга:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
+
       evaluation = parseAiResponse(aiText, {
         benefits: 50,
         flexibility: 50,
@@ -317,7 +325,7 @@ const finishBargain = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в Торг уместен:',
+        'Сбой сети Yandex в Торг уместен:',
         apiError.message,
       )
     }

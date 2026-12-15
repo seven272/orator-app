@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startTribune = async (req, res) => {
   try {
@@ -93,7 +93,7 @@ const responseTribune = async (req, res) => {
 
     // Возвращаем распознанный текст (user_transcript) обратно на фронтенд,
     // чтобы мобильное приложение мгновенно отобразило пользователю, что именно он наговорил.
-    return res.status(200).json({ 
+    return res.status(200).json({
       user_transcript: userMessage.trim(),
       answer: 'Текст получен, готов приступать к разбору!',
       isFinished: true,
@@ -110,7 +110,7 @@ const responseTribune = async (req, res) => {
 
 const finishTribune = async (req, res) => {
   try {
-    const userId = req.userId 
+    const userId = req.userId
     const { isDaily } = req.body
     // Ищем активную сессию именно для icebreaker
     let session = await AiExercise.findOne({
@@ -198,14 +198,16 @@ const finishTribune = async (req, res) => {
     let evaluation // объявляем переменную сверху
 
     try {
-     let aiJsonResult = await sendGigaChatRequest(
+      let aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: PROMPT },
           { role: 'user', content: userSpeechText },
         ],
-        700,
+        {
+          mode: 'judge',
+          maxTokens: 700,
+        },
       )
-
 
       // Вызываем парсер. Если он вернет null/undefined, сработает ваш if ниже
       evaluation = parseAiResponse(aiJsonResult, {
@@ -215,7 +217,7 @@ const finishTribune = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat (ECONNRESET):',
+        'Сбой сети Yandex LLM в Трибуне:',
         apiError.message,
       )
       // Оставляем evaluation пустым, чтобы управление перешло в ваш аварийный блок
@@ -254,7 +256,7 @@ const finishTribune = async (req, res) => {
       'ai-tribune',
       'Трибуна',
       isDaily,
-    ) 
+    )
 
     // Отдаем клиенту правильную структуру для синхронизации Redux
     res.status(200).json({

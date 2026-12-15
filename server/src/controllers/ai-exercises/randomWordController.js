@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startRandomWord = async (req, res) => {
   try {
@@ -187,12 +187,15 @@ const finishRandomWord = async (req, res) => {
     let evaluation
 
     try {
-      const aiJsonResult = await sendGigaChatRequest(
+      const aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: PROMPT },
           { role: 'user', content: userSpeechText },
         ],
-        700,
+        {
+          mode: 'judge',
+          maxTokens: 700,
+        },
       )
 
       evaluation = parseAiResponse(aiJsonResult, {
@@ -202,7 +205,7 @@ const finishRandomWord = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в слове из шляпы:',
+        'Сбой сети yandex в слове из шляпы:',
         apiError.message,
       )
     }

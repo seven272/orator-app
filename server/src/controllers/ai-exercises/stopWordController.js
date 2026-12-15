@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startStopWord = async (req, res) => {
   try {
@@ -165,12 +165,16 @@ const finishStopWord = async (req, res) => {
 
     let evaluation
     try {
-      let aiJsonResult = await sendGigaChatRequest(
+      let aiJsonResult = await sendYandexRequest(
         [
           { role: 'system', content: PROMPT },
           { role: 'user', content: userSpeechText },
         ],
-        700,
+        {
+ mode: 'judge',
+maxTokens: 700,
+}
+
       )
 
       evaluation = parseAiResponse(aiJsonResult, {

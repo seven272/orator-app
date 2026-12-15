@@ -5,7 +5,7 @@ import CourseArchive from '../models/CourseArchive.js'
 import { checkAchievements } from '../utils/achievementService.js'
 import { IRL_CHALLENGE_PROMPTS_REGISTRY } from '../assets/prompts/irlPrompt.js'
 import { EXAM_PROMPTS_REGISTRY } from '../assets/prompts/examPrompt.js'
-import { sendGigaChatRequest } from '../utils/gigachatService.js'
+import { sendYandexRequest } from '../utils/yandexLlmService.js'
 import { parseAiResponse } from '../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../utils/speechService.js'
 import { getXpThreshold } from '../utils/gamificationProgress.js'
@@ -244,13 +244,11 @@ const submitIrlReport = async (req, res) => {
           content: `Проанализируй этот отчет по практическому заданию "В поле":\n${textReport.trim()}`,
         },
       ]
-      const countTokens = 700
 
-      const aiText = await sendGigaChatRequest(
-        messages,
-        countTokens,
-        0.3,
-      )
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       // Парсим JSON с фолбеками на случай непредвиденных сбоев
       parsedResult = parseAiResponse(aiText, {
@@ -395,13 +393,12 @@ const submitExamReport = async (req, res) => {
           content: `Вот расшифровка устного ответа студента для оценки:\n"${userTranscript.trim()}"`,
         },
       ]
-      const countTokens = 800
 
-      const aiText = await sendGigaChatRequest(
-        messages,
-        countTokens,
-        0.4,
-      )
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 800,
+        temperature: 0.4,
+      })
 
       // Парсим чистый JSON
       parsedResult = parseAiResponse(aiText, {

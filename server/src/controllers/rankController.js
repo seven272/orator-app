@@ -4,8 +4,7 @@ import {
   calculateSpeakerProgress,
   promoteUserRank,
 } from '../utils/rankService.js'
-import { sendGigaChatRequest } from '../utils/gigachatService.js'
-
+import { sendYandexRequest } from '../utils/yandexLlmService.js'
 
 /**
  * Внутренняя функция оценки текстового отчета о реальном задании через GigaChat
@@ -39,13 +38,16 @@ const evaluateRealWorldTaskReport = async ({
 Отчет пользователя: «${reportText}»`
 
   try {
-    const rawResponse = await sendGigaChatRequest(
+    const rawResponse = await sendYandexRequest(
       [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
-      600,
-      0.3,
+      {
+        mode: 'judge',
+        maxTokens: 600,
+        temperature: 0.3,
+      },
     )
 
     // Извлекаем чистый JSON-объект напрямую, минуя валидатор тренажеров в parseAiResponse
@@ -59,7 +61,8 @@ const evaluateRealWorldTaskReport = async ({
     }
 
     const parsed = JSON.parse(jsonMatch[0])
-    const isPassed = parsed.passed === true || parsed.passed === 'true'
+    const isPassed =
+      parsed.passed === true || parsed.passed === 'true'
 
     return {
       passed: isPassed,
@@ -70,7 +73,10 @@ const evaluateRealWorldTaskReport = async ({
           : 'Пожалуйста, опишите выполнение задания подробнее.'),
     }
   } catch (err) {
-    console.error('Ошибка разбора ответа GigaChat в real-task:', err.message)
+    console.error(
+      'Ошибка разбора ответа GigaChat в real-task:',
+      err.message,
+    )
     return {
       passed: false,
       feedback:
@@ -137,7 +143,6 @@ const rankUpController = async (req, res) => {
 const submitRealTaskController = async (req, res) => {
   try {
     const { targetRank, reportText } = req.body
-  
 
     if (!reportText || reportText.trim().length < 20) {
       return res.status(400).json({

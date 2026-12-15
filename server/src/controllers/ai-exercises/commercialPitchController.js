@@ -3,7 +3,7 @@ import AiExercise from '../../models/AiExercise.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startCommercialPitch = async (req, res) => {
@@ -160,18 +160,17 @@ const generatePitchResponse = async (req, res) => {
       { role: 'user', content: cleanUserMessage },
     ]
 
-    
     let aiRawAnswer = ''
 
     // 🛡️ Защита 2: Мягкий фоллбек на случай сбоя сети GigaChat API (500 Error)
     try {
-      aiRawAnswer = await sendGigaChatRequest(
-        finalMessagesPayload,
-        400,
-      )
+      aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+        mode: 'chat',
+        maxTokens: 400,
+      })
     } catch (gigaError) {
       console.error(
-        '⚠️ [Сбой сети GigaChat] Локальный фоллбек для Инвестора активирован:',
+        '⚠️ [Сбой сети Yandex] Локальный фоллбек для Инвестора активирован:',
         gigaError.message,
       )
       // Генерируем реплику Эдуарда локально в зависимости от текущего стейта
@@ -323,8 +322,10 @@ const finishCommercialPitch = async (req, res) => {
           content: `Вот протокол питч-сессии:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       evaluation = parseAiResponse(aiText, {
         pain_match: 50,
@@ -333,7 +334,7 @@ const finishCommercialPitch = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat при финализации Питча:',
+        'Сбой сети Yandex при финализации Питча:',
         apiError.message,
       )
     }

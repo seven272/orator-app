@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 const startNesmeyana = async (req, res) => {
   try {
@@ -204,9 +204,11 @@ const finishNesmeyana = async (req, res) => {
           content: `Вот стенограмма того, как оратор прочитал анекдот:\n${speechText}`,
         },
       ]
-      const countTokens = 800
+       const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 800,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         expressiveness_tone: 50,
         timing_pause: 50,

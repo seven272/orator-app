@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -24,12 +24,10 @@ const startDeafPassengerTrainer = async (req, res) => {
     }
 
     if (progress.currentBlockIndex !== 1) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
-        })
+      return res.status(400).json({
+        message:
+          'Вы не можете пройти ИИ-тренажер на текущем этапе курса',
+      })
     }
 
     const preview = `Вы застряли в замкнутом пространстве или ситуации. Роль собеседника: "${exerciseData.role}". ${exerciseData.context}. \nЧеловек увлеченно и без остановки начинает монолог, полностью забирая всё внимание...`
@@ -49,13 +47,10 @@ const startDeafPassengerTrainer = async (req, res) => {
     return res.status(201).json({ preview, question })
   } catch (error) {
     console.error('Error in startDeafPassengerTrainer:', error)
-    res
-      .status(500)
-      .json({
-        message:
-          'Ошибка сервера при старте тренажера Попутчик-Глухарь',
-        error: error.message,
-      })
+    res.status(500).json({
+      message: 'Ошибка сервера при старте тренажера Попутчик-Глухарь',
+      error: error.message,
+    })
   }
 }
 
@@ -73,12 +68,10 @@ const generateDeafPassengerResponse = async (req, res) => {
       !progress ||
       !progress.blocksProgress?.aiWorkout?.currentSession
     ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Активная сессия тренажера не найдена. Начните сначала.',
-        })
+      return res.status(400).json({
+        message:
+          'Активная сессия тренажера не найдена. Начните сначала.',
+      })
     }
 
     const session = progress.blocksProgress.aiWorkout.currentSession
@@ -98,13 +91,11 @@ const generateDeafPassengerResponse = async (req, res) => {
           'Ошибка STT в тренажере Попутчик-Глухарь:',
           speechError,
         )
-        return res
-          .status(500)
-          .json({
-            message:
-              'Не удалось распознать вашу речь. Пожалуйста, повторите запись.',
-            error: speechError.message,
-          })
+        return res.status(500).json({
+          message:
+            'Не удалось распознать вашу речь. Пожалуйста, повторите запись.',
+          error: speechError.message,
+        })
       }
     } else {
       return res
@@ -141,9 +132,12 @@ const generateDeafPassengerResponse = async (req, res) => {
       cleanUserMessage,
     )
 
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer) {
@@ -175,12 +169,10 @@ const generateDeafPassengerResponse = async (req, res) => {
       'Ошибка в generateDeafPassengerResponse:',
       error.message,
     )
-    res
-      .status(503)
-      .json({
-        answer:
-          'Собеседник закашлялся или уронил вещь. Пожалуйста, повторите фразу перехвата инициативы.',
-      })
+    res.status(503).json({
+      answer:
+        'Собеседник закашлялся или уронил вещь. Пожалуйста, повторите фразу перехвата инициативы.',
+    })
   }
 }
 
@@ -250,9 +242,11 @@ const finishDeafPassengerTrainer = async (req, res) => {
           content: `Проанализируй этот диалог принудительного перехвата инициативы у флудера:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
-      const aiText = await sendGigaChatRequest(messages, countTokens)
       evaluation = parseAiResponse(aiText, {
         interruptionTiming: 40,
         focusReturn: 40,
@@ -316,12 +310,10 @@ const finishDeafPassengerTrainer = async (req, res) => {
       'Ошибка финализации тренажера Попутчик-Глухарь:',
       error,
     )
-    return res
-      .status(500)
-      .json({
-        message:
-          'Внутренняя ошибка сервера при фиксации результатов тренажера',
-      })
+    return res.status(500).json({
+      message:
+        'Внутренняя ошибка сервера при фиксации результатов тренажера',
+    })
   }
 }
 

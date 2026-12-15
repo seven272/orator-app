@@ -1,9 +1,9 @@
-import { sendGigaChatRequest } from '../../utils/gigachatService.js'
 import AiExercise from '../../models/AiExercise.js'
 import User from '../../models/User.js'
 import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js'
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
+import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 
 // 1. Старт упражнения (Инициализация)
 const startHistoricalBattle = async (req, res) => {
@@ -224,12 +224,11 @@ const finishHistoricalBattle = async (req, res) => {
           content: userSpeechText,
         },
       ]
-      const countTokens = 700
 
-      const aiJsonResult = await sendGigaChatRequest(
-        messages,
-        countTokens,
-      )
+      const aiJsonResult = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
 
       let cleanedJson = aiJsonResult
         ? aiJsonResult
@@ -246,7 +245,7 @@ const finishHistoricalBattle = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в историческом батле:',
+        'Сбой сети Yandex в историческом батле:',
         apiError.message,
       )
     }

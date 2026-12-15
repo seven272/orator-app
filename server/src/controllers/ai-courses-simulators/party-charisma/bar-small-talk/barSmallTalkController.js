@@ -1,4 +1,4 @@
-import { sendGigaChatRequest } from '../../../../utils/gigachatService.js'
+import { sendYandexRequest } from '../../../../utils/yandexLlmService.js'
 import UserCourseProgress from '../../../../models/UserCourseProgress.js'
 import Course from '../../../../models/Course.js'
 import { parseAiResponse } from '../../../../utils/aiJsonParser.js'
@@ -72,11 +72,9 @@ const generateBarSmallTalkResponse = async (req, res) => {
       !progress ||
       !progress.blocksProgress?.aiWorkout?.currentSession
     ) {
-      return res
-        .status(400)
-        .json({
-          message: 'Активная сессия не найдена. Начните сначала.',
-        })
+      return res.status(400).json({
+        message: 'Активная сессия не найдена. Начните сначала.',
+      })
     }
 
     const session = progress.blocksProgress.aiWorkout.currentSession
@@ -84,11 +82,9 @@ const generateBarSmallTalkResponse = async (req, res) => {
       session.status !== 'active' ||
       session.workoutConfigId !== 'bar_small_talk'
     ) {
-      return res
-        .status(400)
-        .json({
-          message: 'Эта сессия некорректна или уже завершена.',
-        })
+      return res.status(400).json({
+        message: 'Эта сессия некорректна или уже завершена.',
+      })
     }
 
     const { role, topic, context } = session.exerciseData
@@ -158,9 +154,12 @@ const generateBarSmallTalkResponse = async (req, res) => {
     )
 
     // Запрос к GigaChat
-    const aiAnswer = await sendGigaChatRequest(
+    const aiAnswer = await sendYandexRequest(
       [{ role: 'user', content: PROMPT }],
-      300,
+      {
+        mode: 'chat',
+        maxTokens: 400,
+      },
     )
 
     if (!aiAnswer) throw new Error('Пустой ответ от GigaChat')
@@ -191,12 +190,10 @@ const generateBarSmallTalkResponse = async (req, res) => {
     })
   } catch (error) {
     console.error('Ошибка в generateBarSmallTalkResponse:', error)
-    res
-      .status(503)
-      .json({
-        answer:
-          'В баре стало слишком шумно. Собеседник переспросил, что вы сказали.',
-      })
+    res.status(503).json({
+      answer:
+        'В баре стало слишком шумно. Собеседник переспросил, что вы сказали.',
+    })
   }
 }
 
@@ -263,9 +260,10 @@ const finishBarSmallTalkTrainer = async (req, res) => {
           content: `Проанализируй этот неформальный Small Talk:\n${chatHistory}`,
         },
       ]
-      const countTokens = 700
-
-      const aiText = await sendGigaChatRequest(messages, countTokens)
+      const aiText = await sendYandexRequest(messages, {
+        mode: 'judge',
+        maxTokens: 700,
+      })
       if (!aiText) throw new Error('Пустая строка от ИИ')
 
       evaluation = parseAiResponse(aiText, {
@@ -333,11 +331,9 @@ const finishBarSmallTalkTrainer = async (req, res) => {
     })
   } catch (error) {
     console.error('Ошибка в finishBarSmallTalkTrainer:', error)
-    return res
-      .status(500)
-      .json({
-        message: 'Внутренняя ошибка сервера при фиксации результатов',
-      })
+    return res.status(500).json({
+      message: 'Внутренняя ошибка сервера при фиксации результатов',
+    })
   }
 }
 
