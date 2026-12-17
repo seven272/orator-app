@@ -1,4 +1,5 @@
-import { buildJudgePrompt } from '../../utils/buildJudgePrompt'
+import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
+
 export const RANK_EXAMS_CONFIG = {
   'exam-confident': {
     alias: 'exam-confident',

@@ -1,4 +1,4 @@
-import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt'
+import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt.js'
 
 const getDeafPassengerDialogPrompt = (role, topic, context, cleanUserMessage) => {
   return `Ты — гиперактивный, невероятно болтливый Персонаж-флудер, который лавиной вываливает на пользователя свои истории.

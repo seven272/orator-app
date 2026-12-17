@@ -1,4 +1,4 @@
-import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt'
+import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt.js'
 const getTimeLimitPitchDialogPrompt = (role, topic, context, cleanUserMessage) => {
   return `Ты — ${role}. Тема защиты проекта спикером: "${topic}".
 Контекст жесткого цейтнота и атмосфера на заседании экспертного комитета: ${context}.

@@ -1,4 +1,4 @@
-import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt'
+import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt.js'
 
 const getFiascoTurnDialogPrompt = (
   role,

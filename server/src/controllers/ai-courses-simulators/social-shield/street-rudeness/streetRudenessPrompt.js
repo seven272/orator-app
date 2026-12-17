@@ -1,4 +1,4 @@
-import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt'
+import { buildJudgePrompt } from '../../../../utils/buildJudgePrompt.js'
 
 const getStreetRudenessDialogPrompt = (role, topic, context, cleanUserMessage) => {
   return `Ты — ${role}. Контекст острого бытового конфликта: ${context}.
