@@ -48,7 +48,7 @@ ${criteriaListText}
   "criteria": {
 ${criteriaJsonTemplate}
   },
-  "feedback": "<${feedbackInstruction}>"
+  "feedback": "<${feedbackInstruction}>" 
 }`
 }
 

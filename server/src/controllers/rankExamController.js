@@ -5,7 +5,7 @@ import { calculateSpeakerProgress } from '../utils/rankService.js'
 import { parseAiResponse } from '../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../utils/speechService.js'
 import { sendYandexRequest } from '../utils/yandexLlmService.js'
-
+ 
 /**
  * POST /api/rank/exam/start
  * Проверка разблокировки ранга и выдача случайного билета (без записи в БД)
@@ -198,7 +198,7 @@ const finishRankExam = async (req, res) => {
       evaluation = parseAiResponse(aiJsonResult, fallbackCriteria)
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat при судействе экзамена:',
+        'Сбой сети ии при судействе экзамена:',
         apiError.message,
       )
     }

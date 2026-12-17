@@ -110,7 +110,6 @@ const generateAssociationMasterResponse = async (req, res) => {
 
     session.markModified('exerciseData')
     session.messages.push({ role: 'user', text: userMessage })
-   
 
     await session.save()
 
@@ -121,7 +120,8 @@ const generateAssociationMasterResponse = async (req, res) => {
 
     res.json({
       user_transcript: cleanUserMessage,
-      answer: 'Текст получен. ИИ-лингвист готов приступать к разбору и оценке',
+      answer:
+        'Текст получен. ИИ-лингвист готов приступать к разбору и оценке',
       originality: currentOriginality,
       isFinished: isLastAttempt,
     })
@@ -202,23 +202,32 @@ const finishAssociationMaster = async (req, res) => {
       .join('\n')
 
     // Оценочный промпт по критериям речевой находчивости
-    const EVALUATION_PROMPT = `Ты — ведущий эксперт по риторике, стилистике русского языка и ассоциативному мышлению. Проанализируй, как Оратор связал два полярных понятия: "${session.exerciseData.concept_A}" и "${session.exerciseData.concept_B}".
-
-Оцени по 100-балльной шкале следующие критерии:
-1. "Оригинальность цепочки" (originality_score): Насколько ассоциативный мост неизбит, далек от банальных логических путей в 1 шаг и удивляет слушателя.
-2. "Красота метафор" (metaphor_beauty): Богатство лексикона, использование ярких речевых оборотов, поэтичность и глубина сравнений.
-3. "Логика перехода" (logic_bridge): Насколько плавно, связно и аргументированно оратор перевел мысль от понятия А к понятию Б. Есть ли в речи целостный сюжет.
-
-Верни ответ СТРОГО в формате JSON без лишнего художественного текста или вводных знаков вокруг:
-{
-  "totalScore": <средний балл от 0 до 100>,
-  "feedback": "<краткая конструктивная рецензия от профессора риторики на 2-3 предложения, отмечающая сильные стороны метафоры и дающая совет на будущее>",
-  "criteria": {
-    "originality_score": <число 0-100>,
-    "metaphor_beauty": <число 0-100>,
-    "logic_bridge": <число 0-100>
-  }
-}`
+    const EVALUATION_PROMPT = buildJudgePrompt({
+      role: 'Ты — ведущий эксперт по риторике, стилистике русского языка и ассоциативному мышлению.',
+      task: `Проанализируй, как Оратор связал два полярных понятия: "${session.exerciseData.concept_A}" и "${session.exerciseData.concept_B}".`,
+      criteria: [
+        {
+          key: 'originality_score',
+          title: 'Оригинальность цепочки',
+          description:
+            'Насколько ассоциативный мост неизбит, далек от банальных логических путей в 1 шаг и удивляет слушателя.',
+        },
+        {
+          key: 'metaphor_beauty',
+          title: 'Красота метафор',
+          description:
+            'Богатство лексикона, использование ярких речевых оборотов, поэтичность и глубина сравнений.',
+        },
+        {
+          key: 'logic_bridge',
+          title: 'Логика перехода',
+          description:
+            'Насколько плавно, связно и аргументированно оратор перевел мысль от понятия А к понятию Б. Есть ли в речи целостный сюжет.',
+        },
+      ],
+      feedbackInstruction:
+        'Краткая конструктивная рецензия от профессора риторики на 2–3 предложения, отмечающая сильные стороны метафоры и дающая совет на будущее.',
+    })
 
     let evaluation = null
 
@@ -231,11 +240,10 @@ const finishAssociationMaster = async (req, res) => {
         },
       ]
 
-       const aiText = await sendYandexRequest(messages, {
+      const aiText = await sendYandexRequest(messages, {
         mode: 'judge',
         maxTokens: 700,
       })
-
 
       evaluation = parseAiResponse(aiText, {
         originality_score: 50,
@@ -244,7 +252,7 @@ const finishAssociationMaster = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat при финализации Моста смыслов:',
+        'Сбой сети ИИ при финализации Моста смыслов:',
         apiError.message,
       )
     }

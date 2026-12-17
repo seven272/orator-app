@@ -121,10 +121,13 @@ const generateIcebreakerResponse = async (req, res) => {
     ]
 
     // 4. Запрос к GigaChat
-    const aiRawAnswer = await sendYandexRequest(finalMessagesPayload, {
+    const aiRawAnswer = await sendYandexRequest(
+      finalMessagesPayload,
+      {
         mode: 'chat',
         maxTokens: 400,
-      })
+      },
+    )
 
     // 5. Парсим изменение тепла (###+10) и чистим текст
     const warmthMatch = aiRawAnswer.match(/###\s?([+-]?\d+)/)
@@ -245,23 +248,31 @@ const finishIcebreaker = async (req, res) => {
       )
       .join('\n')
 
-    const EVALUATION_PROMPT = `Ты — эксперт по социальным коммуникациям. Проанализируй диалог, где Пользователь пытался завязать знакомство и "растопить лед".
-
-Оцени по 100-балльной шкале следующие критерии:
-1. "Эмпатия" (empathy): Умение слушать и реагировать на слова собеседника. 
-2. "Открытость" (openness): использование открытых вопросов вместо закрытых "да/нет".
-3. "Инициативность" (initiative): находчивость в поиске новых тем. 
-
-Верни ответ СТРОГО в формате JSON без лишнего текста:
-{
-  "totalScore": <средний балл от 0 до 100>,
-  "feedback": "<краткий конструктивный совет на 2-3 предложения над чем поработать>",
-  "criteria": {
-    "empathy": <число 0-100>,
-    "openness": <число 0-100>,
-    "initiative": <число 0-100>,
-  }
-}`
+    const EVALUATION_PROMPT = buildJudgePrompt({
+      role: 'Ты — эксперт по социальным коммуникациям.',
+      task: 'Проанализируй диалог, где Пользователь пытался завязать знакомство и "растопить лед".',
+      criteria: [
+        {
+          key: 'empathy',
+          title: 'Эмпатия',
+          description:
+            'Умение слушать и реагировать на слова собеседника.',
+        },
+        {
+          key: 'openness',
+          title: 'Открытость',
+          description:
+            'Использование открытых вопросов вместо закрытых "да/нет".',
+        },
+        {
+          key: 'initiative',
+          title: 'Инициативность',
+          description: 'Находчивость в поиске новых тем.',
+        },
+      ],
+      feedbackInstruction:
+        'Краткий конструктивный совет на 2–3 предложения, над чем поработать.',
+    })
 
     let evaluation = null
 
@@ -287,7 +298,7 @@ const finishIcebreaker = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat (ECONNRESET) в Ледоколе:',
+        'Сбой сети ИИ в Ледоколе:',
         apiError.message,
       )
     }
