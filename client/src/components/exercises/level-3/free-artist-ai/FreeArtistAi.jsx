@@ -24,7 +24,7 @@ const TOTAL_ROUNDS = 1
 const TIME_ROUND = 90 // 1.5 минуты на свободное развернутое выступление
 
 const FreeArtistAi = ({ alias, isDaily }) => {
-  const { startListening, stopListening, resetTranscript } =
+  const { startListening, stopListening, resetTranscript, audioBlob } =
     useSpeechSber()
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -115,6 +115,7 @@ const FreeArtistAi = ({ alias, isDaily }) => {
           topic={customTopic}
           messages={messages}
           timeLimit={TIME_ROUND}
+           audioBlob={audioBlob}
           aiStatus={aiStatus}
           onStopRecording={handleStopRecording}
           onStartRecording={handleStartRecording}

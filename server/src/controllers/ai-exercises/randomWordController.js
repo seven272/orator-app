@@ -4,6 +4,7 @@ import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
 import { sendYandexRequest } from '../../utils/yandexLlmService.js'
+import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
 
 const startRandomWord = async (req, res) => {
   try {

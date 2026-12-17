@@ -4,6 +4,7 @@ import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
 import { sendYandexRequest } from '../../utils/yandexLlmService.js'
+import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startMetaphor = async (req, res) => {

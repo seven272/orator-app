@@ -112,7 +112,6 @@
   background: var(--color-blue-dark);
 }
 
-
 /* Группа кнопок плеера и анализа */
 .finished_actions_group {
   display: flex;
@@ -202,15 +201,6 @@
     opacity: 0.2;
   }
   40% {
-    opacity: 1;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
     opacity: 1;
   }
 }

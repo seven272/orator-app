@@ -25,7 +25,6 @@ const FreeArtistProcess = ({
   isAiThinking,
 }) => {
   const dispatch = useDispatch()
-  useState(false)
   const audioRef = useRef(null)
   const [timer, setTimer] = useState(timeLimit)
   const [audioUrl, setAudioUrl] = useState(null)
@@ -58,6 +57,10 @@ const FreeArtistProcess = ({
   // Инициализация таймера при старте записи
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+      }
       setTimer(timeLimit)
       setAudioUrl(null)
       setIsPlaying(false)
@@ -205,12 +208,15 @@ const FreeArtistProcess = ({
                 </span>
               </ExerciseButton>
             )}
+
             <ExerciseButton
               variant="primary"
+              size="sm"
               onClick={onFinishDialog}
+              className={styles.finish_btn}
             >
               <span>Анализ ИИ</span>
-              <TbScoreboard size={22} />
+              <TbScoreboard size={19} />
             </ExerciseButton>
           </div>
         )}

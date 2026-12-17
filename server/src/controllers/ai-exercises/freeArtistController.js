@@ -6,6 +6,7 @@ import { transcribeLongAudio } from '../../utils/speechService.js'
 import { sendYandexRequest } from '../../utils/yandexLlmService.js'
 import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
 
+
 // 1. ИНИЦИАЛИЗАЦИЯ СЕССИИ (СТАРТ)
 const startFreeArtist = async (req, res) => {
   try {
