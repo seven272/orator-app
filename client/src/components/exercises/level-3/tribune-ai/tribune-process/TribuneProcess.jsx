@@ -90,7 +90,7 @@ const TribuneProcess = ({
           onEnded={() => setIsPlaying(false)}
           style={{ display: 'none' }}
         />
-      )}
+      )} 
 
       <ExerciseHeader progress={progress} progressText={progressLabel} />
 

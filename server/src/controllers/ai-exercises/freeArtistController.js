@@ -4,6 +4,7 @@ import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeLongAudio } from '../../utils/speechService.js'
 import { sendYandexRequest } from '../../utils/yandexLlmService.js'
+import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
 
 // 1. ИНИЦИАЛИЗАЦИЯ СЕССИИ (СТАРТ)
 const startFreeArtist = async (req, res) => {
@@ -177,26 +178,33 @@ const finishFreeArtist = async (req, res) => {
     // Собираем текст выступления для анализа искусственным интеллектом
     const speechText = meaningfulMessages.map((m) => m.text).join(' ')
 
-    // Оценочный промпт по критериям ораторского искусства
-    const EVALUATION_PROMPT = `Ты — строгий, высококвалифицированный эксперт по риторике, ораторскому мастерству и публичным выступлениям. Твоя задача — провести глубокий лингвистический и логический аудит монолога, который наговорил пользователь.
-
-КОНТЕКСТ И ТЕМА ВЫСТУПЛЕНИЯ: "${session.exerciseData.topic}"
-
-Оцени речь оратора строго по 100-балльной шкале по следующим универсальным ораторским критериям:
-1. "Логика и структура" (logic_structure): Проверь наличие вступления, тезисной части, аргументации и четкого логического вывода/призыва. Насколько последовательно развернута мысль в рамках заявленной темы.
-2. "Убедительность и богатство языка" (persuasiveness_vocabulary): Сила аргументов, разнообразие лексики, использование метафор и речевых оборотов. Отсутствие избыточной тавтологии.
-3. "Чистота речи" (speech_clarity): Оцени чистоту текста, отсутствие слов-паразитов ("ну", "как бы", "это самое", "короче"), повторов и междометий, указывающих на заминки мышления.
-
-Верни ответ СТРОГО в формате JSON без лишнего художественного текста, преамбул или Markdown-кода вокруг:
-{
-  "totalScore": <средний балл от 0 до 100>,
-  "feedback": "<профессиональная экспертная рецензия на 2-3 предложения: выдели сильные стороны речи и дай одно конкретное напутствие по улучшению стиля подачи>",
-  "criteria": {
-    "logic_structure": <число 0-100>,
-    "persuasiveness_vocabulary": <число 0-100>,
-    "speech_clarity": <число 0-100>
-  }
-}`
+    // Единый оценочный промпт по критериям ораторского искусства
+    const EVALUATION_PROMPT = buildJudgePrompt({
+      role: 'Ты — строгий, высококвалифицированный эксперт по риторике, ораторскому мастерству и публичным выступлениям.',
+      task: `Твоя задача — провести глубокий лингвистический и логический аудит монолога, который наговорил пользователь. Контекст и тема выступления: "${session.exerciseData.topic}".`,
+      criteria: [
+        {
+          key: 'logic_structure',
+          title: 'Логика и структура',
+          description:
+            'Проверь наличие вступления, тезисной части, аргументации и четкого логического вывода/призыва. Насколько последовательно развернута мысль в рамках заявленной темы.',
+        },
+        {
+          key: 'persuasiveness_vocabulary',
+          title: 'Убедительность и богатство языка',
+          description:
+            'Сила аргументов, разнообразие лексики, использование метафор и речевых оборотов. Отсутствие избыточной тавтологии.',
+        },
+        {
+          key: 'speech_clarity',
+          title: 'Чистота речи',
+          description:
+            'Оцени чистоту текста, отсутствие слов-паразитов ("ну", "как бы", "это самое", "короче"), повторов и междометий, указывающих на заминки мышления.',
+        },
+      ],
+      feedbackInstruction:
+        'Профессиональная экспертная рецензия на 2–3 предложения: выдели сильные стороны речи и дай одно конкретное напутствие по улучшению стиля подачи.',
+    })
 
     let evaluation = null
 
@@ -208,13 +216,11 @@ const finishFreeArtist = async (req, res) => {
           content: `Вот стенограмма выступления пользователя:\n${speechText}`,
         },
       ]
-      const countTokens = 800
 
-       const aiText = await sendYandexRequest(messages, {
+      const aiText = await sendYandexRequest(messages, {
         mode: 'judge',
         maxTokens: 800,
       })
-
 
       evaluation = parseAiResponse(aiText, {
         logic_structure: 50,
@@ -223,7 +229,7 @@ const finishFreeArtist = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat при финализации Свободного художника:',
+        'Сбой сети Yandex при финализации Свободного художника:',
         apiError.message,
       )
     }
@@ -274,6 +280,7 @@ const finishFreeArtist = async (req, res) => {
     })
   }
 }
+
 
 export {
   startFreeArtist,

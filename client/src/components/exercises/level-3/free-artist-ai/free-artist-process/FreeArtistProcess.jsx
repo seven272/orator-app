@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { CiMicrophoneOn } from 'react-icons/ci'
+import { FaStopCircle, FaPlay, FaPause } from 'react-icons/fa'
 import { TbScoreboard } from 'react-icons/tb'
-import { FaStopCircle } from 'react-icons/fa'
 import { useDispatch } from 'react-redux'
 
 import styles from './FreeArtistProcess.module.css'
@@ -18,19 +18,32 @@ const FreeArtistProcess = ({
   messages,
   timeLimit,
   aiStatus,
+  audioBlob,
   onStopRecording,
   onStartRecording,
   onFinishDialog,
   isAiThinking,
 }) => {
   const dispatch = useDispatch()
+  useState(false)
+  const audioRef = useRef(null)
   const [timer, setTimer] = useState(timeLimit)
+  const [audioUrl, setAudioUrl] = useState(null)
+  const [isPlaying, setIsPlaying] = useState(false)
 
   const userMessagesCount = messages.filter(
     (msg) => msg.role === 'user',
   ).length
   const currentRound = userMessagesCount
   const progress = (currentRound / numberRounds) * 100
+
+  useEffect(() => {
+    if (audioBlob && audioBlob.size > 0) {
+      const url = URL.createObjectURL(audioBlob)
+      setAudioUrl(url)
+      return () => URL.revokeObjectURL(url)
+    }
+  }, [audioBlob])
 
   // Автоматический переход в статус завершения речевого раунда
   useEffect(() => {
@@ -46,6 +59,8 @@ const FreeArtistProcess = ({
   useEffect(() => {
     if (aiStatus === AI_STATUS.RECORDING) {
       setTimer(timeLimit)
+      setAudioUrl(null)
+      setIsPlaying(false)
     }
   }, [aiStatus, timeLimit])
 
@@ -61,6 +76,18 @@ const FreeArtistProcess = ({
     return () => clearInterval(interval)
   }, [aiStatus, timer, onStopRecording])
 
+  const togglePlayAudio = () => {
+    if (!audioRef.current) return
+
+    if (isPlaying) {
+      audioRef.current.pause()
+      setIsPlaying(false)
+    } else {
+      audioRef.current.play()
+      setIsPlaying(true)
+    }
+  }
+
   const progressLabel =
     currentRound >= numberRounds
       ? 'Речь успешно записана'
@@ -68,6 +95,15 @@ const FreeArtistProcess = ({
 
   return (
     <div className={styles.screen_running}>
+      {audioUrl && (
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onEnded={() => setIsPlaying(false)}
+          style={{ display: 'none' }}
+        />
+      )}
+
       {/* Единая шапка прогресса (с минимальным стартовым заполнением 15%) */}
       <ExerciseHeader
         progress={progress || 15}
@@ -98,7 +134,10 @@ const FreeArtistProcess = ({
       {/* Единый подвал управления записью */}
       <ExerciseFooter>
         {aiStatus === AI_STATUS.IDLE && (
-          <ExerciseButton variant="primary" onClick={onStartRecording}>
+          <ExerciseButton
+            variant="primary"
+            onClick={onStartRecording}
+          >
             <span>Начать выступление</span>
             <CiMicrophoneOn size={24} />
           </ExerciseButton>
@@ -136,10 +175,44 @@ const FreeArtistProcess = ({
         )}
 
         {aiStatus === AI_STATUS.FINISHED && (
-          <ExerciseButton variant="primary" onClick={onFinishDialog}>
-            <span>Получить рецензию эксперта</span>
-            <TbScoreboard size={22} />
-          </ExerciseButton>
+          <div className={styles.finished_actions_group}>
+            {audioUrl && (
+              <ExerciseButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                active={isPlaying}
+                onClick={togglePlayAudio}
+                className={styles.listen_btn}
+              >
+                {isPlaying ? (
+                  <FaPause size={14} />
+                ) : (
+                  <FaPlay size={14} />
+                )}
+                <span>
+                  {isPlaying ? (
+                    'Пауза'
+                  ) : (
+                    <>
+                      Слушать
+                      <span className={styles.hide_mobile}>
+                        {' '}
+                        речь
+                      </span>
+                    </>
+                  )}
+                </span>
+              </ExerciseButton>
+            )}
+            <ExerciseButton
+              variant="primary"
+              onClick={onFinishDialog}
+            >
+              <span>Анализ ИИ</span>
+              <TbScoreboard size={22} />
+            </ExerciseButton>
+          </div>
         )}
       </ExerciseFooter>
     </div>

@@ -4,6 +4,7 @@ import { applyAiGamificationProgress } from '../../utils/gamificationProgress.js
 import { parseAiResponse } from '../../utils/aiJsonParser.js'
 import { transcribeShortAudio } from '../../utils/speechService.js'
 import { sendYandexRequest } from '../../utils/yandexLlmService.js'
+import { buildJudgePrompt } from '../../utils/buildJudgePrompt.js'
 
 // 1. СТАРТ УПРАЖНЕНИЯ
 const startAlibi = async (req, res) => {
@@ -260,24 +261,33 @@ const finishAlibi = async (req, res) => {
       )
       .join('\n')
 
-    // Оценочный промпт по критериям "Убедительности"
-    const EVALUATION_PROMPT = `Ты — эксперт по судебной риторике, жестким дебатам и аргументации. Проанализируй стенограмму допроса, где Пользователь (Подозреваемый) защищал свое алиби.
-
-Оцени по 100-балльной шкале следующие критерии:
-1. "Логика и структура" (logic): Насколько последовательно выстроены аргументы защиты, есть ли четкие тезисы.
-2. "Непротиворечивость фактов" (consistency): Удавалось ли пользователю удерживать нить легенды и не противоречить своим предыдущим ответам.
-3. "Устойчивость под давлением" (confidence): Уверенность тона, отсутствие оправдательной позиции, умение четко парировать каверзные вопросы.
-
-Верни ответ СТРОГО в формате JSON без лишнего текста:
-{
-  "totalScore": <средний балл от 0 до 100>,
-  "feedback": "<краткий конструктивный совет на 2-3 предложения о том, насколько убедительной была аргументация>",
-  "criteria": {
-    "logic": <число 0-100>,
-    "consistency": <число 0-100>,
-    "confidence": <число 0-100>
-  }
-}`
+    // Единый оценочный промпт по критериям "Убедительности"
+    const EVALUATION_PROMPT = buildJudgePrompt({
+      role: 'Ты — эксперт по судебной риторике, жестким дебатам и аргументации.',
+      task: 'Проанализируй стенограмму допроса, где Пользователь (Подозреваемый) защищал свое алиби.',
+      criteria: [
+        {
+          key: 'logic',
+          title: 'Логика и структура',
+          description:
+            'Насколько последовательно выстроены аргументы защиты, есть ли четкие тезисы.',
+        },
+        {
+          key: 'consistency',
+          title: 'Непротиворечивость фактов',
+          description:
+            'Удавалось ли пользователю удерживать нить легенды и не противоречить своим предыдущим ответам.',
+        },
+        {
+          key: 'confidence',
+          title: 'Устойчивость под давлением',
+          description:
+            'Уверенность тона, отсутствие оправдательной позиции, умение четко парировать каверзные вопросы.',
+        },
+      ],
+      feedbackInstruction:
+        'Краткий конструктивный совет на 2–3 предложения о том, насколько убедительной была аргументация.',
+    })
 
     let evaluation = null
 
@@ -302,7 +312,7 @@ const finishAlibi = async (req, res) => {
       })
     } catch (apiError) {
       console.error(
-        'Сбой сети GigaChat в Железном алиби:',
+        'Сбой сети ИИ модели в Железном алиби:',
         apiError.message,
       )
     }
@@ -346,4 +356,5 @@ const finishAlibi = async (req, res) => {
     })
   }
 }
+
 export { startAlibi, generateAlibiResponse, finishAlibi }

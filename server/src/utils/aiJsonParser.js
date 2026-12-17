@@ -1,7 +1,8 @@
 import { jsonrepair } from 'jsonrepair'
 
 /**
- * Парсер ответов GigaChat с использованием json-repair.
+ * Парсер ответов ИИ-судьи с использованием json-repair.
+ * Автоматически вычисляет totalScore как среднее арифметическое по валидным критериям.
  * @param {string} rawText - Сырой текстовый ответ от ИИ
  * @param {Object} defaultCriteria - Дефолтные критерии на случай сбоя
  * @returns {Object} - Распарсенный объект с полями totalScore, feedback и criteria
@@ -15,7 +16,7 @@ const parseAiResponse = (rawText, defaultCriteria) => {
 
   // 1. Убираем markdown-обёртки, если есть
   raw = raw
-    .replace(/^```json/g, '')
+    .replace(/^```json/gi, '')
     .replace(/```$/g, '')
     .trim()
 
@@ -40,7 +41,6 @@ const parseAiResponse = (rawText, defaultCriteria) => {
 
   const jsonCandidate = extractFirstJsonObject(raw)
   if (!jsonCandidate) {
-    // Если вообще нет JSON-объекта — сразу фоллбек
     return {
       totalScore: DEFAULT_SCORE,
       feedback: SAFE_FEEDBACK,
@@ -61,12 +61,54 @@ const parseAiResponse = (rawText, defaultCriteria) => {
     )
   }
 
-  // 4. Валидируем структуру результата
-  if (evaluation && typeof evaluation.totalScore === 'number') {
-    return {
-      totalScore: evaluation.totalScore,
-      feedback: evaluation.feedback || SAFE_FEEDBACK,
-      criteria: evaluation.criteria || defaultCriteria,
+  // 4. Валидируем критерии и вычисляем средний балл на бэкенде
+  if (evaluation && typeof evaluation === 'object') {
+    const rawCriteria = evaluation.criteria
+    const normalizedCriteria = {}
+    let sum = 0
+    let count = 0
+
+    if (rawCriteria && typeof rawCriteria === 'object') {
+      const targetKeys =
+        defaultCriteria && Object.keys(defaultCriteria).length > 0
+          ? Object.keys(defaultCriteria)
+          : Object.keys(rawCriteria)
+
+      for (const key of targetKeys) {
+        const val = Number(rawCriteria[key])
+        if (!Number.isNaN(val)) {
+          const clamped = Math.min(100, Math.max(0, Math.round(val)))
+          normalizedCriteria[key] = clamped
+          sum += clamped
+          count++
+        } else if (defaultCriteria && typeof defaultCriteria[key] === 'number') {
+          normalizedCriteria[key] = defaultCriteria[key]
+        }
+      }
+    }
+
+    // Если удалось распарсить хотя бы один критерий — считаем среднее
+    if (count > 0) {
+      const calculatedTotal = Math.round(sum / count)
+      const cleanFeedback =
+        typeof evaluation.feedback === 'string' && evaluation.feedback.trim()
+          ? evaluation.feedback.trim()
+          : SAFE_FEEDBACK
+
+      return {
+        totalScore: calculatedTotal,
+        feedback: cleanFeedback,
+        criteria: normalizedCriteria,
+      }
+    }
+
+    // Запасной вариант для старых промтов, если criteria не вернулись, но есть totalScore
+    if (typeof evaluation.totalScore === 'number' && !Number.isNaN(evaluation.totalScore)) {
+      return {
+        totalScore: Math.min(100, Math.max(0, Math.round(evaluation.totalScore))),
+        feedback: evaluation.feedback || SAFE_FEEDBACK,
+        criteria: defaultCriteria,
+      }
     }
   }
 
@@ -76,9 +118,7 @@ const parseAiResponse = (rawText, defaultCriteria) => {
     raw.match(/"feedback"\s*:\s*"([^"]*)"/i) ||
     raw.match(/feedback[:=]\s*"([^"]*)"/i)
 
-  const totalScore = scoreMatch
-    ? parseFloat(scoreMatch[1])
-    : DEFAULT_SCORE
+  const totalScore = scoreMatch ? parseFloat(scoreMatch[1]) : DEFAULT_SCORE
   let feedback = feedbackMatch ? feedbackMatch[1] : SAFE_FEEDBACK
 
   feedback = feedback
@@ -87,7 +127,7 @@ const parseAiResponse = (rawText, defaultCriteria) => {
     .trim()
 
   return {
-    totalScore: isNaN(totalScore) ? DEFAULT_SCORE : totalScore,
+    totalScore: Number.isNaN(totalScore) ? DEFAULT_SCORE : Math.round(totalScore),
     feedback,
     criteria: defaultCriteria,
   }

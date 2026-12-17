@@ -112,6 +112,53 @@
   background: var(--color-blue-dark);
 }
 
+
+/* Группа кнопок плеера и анализа */
+.finished_actions_group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.listen_btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.finish_btn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .finished_actions_group {
+    gap: 8px;
+  }
+
+  .hide_mobile {
+    display: none;
+  }
+
+  .listen_btn {
+    padding: 10px 12px;
+  }
+
+  .finish_btn {
+    padding: 10px 12px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Обертки статусов ИИ */
 .status_wrapper {
   display: flex;
