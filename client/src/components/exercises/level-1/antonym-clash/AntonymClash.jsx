@@ -12,7 +12,7 @@ import { fetchCompleteExercise } from '../../../../redux/slices/exerciseSlice'
 import ExerciseControls from '../../../exercise-controls/ExerciseControls'
 import TheoryContent from '../../../theory-content/TheoryContent'
 import Modal from '../../../../UI/modal/Modal'
-
+ 
 const STATUS = {
   IDLE: 'idle',
   RUNNING: 'running',
