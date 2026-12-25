@@ -15,6 +15,7 @@ import {
   calculateSpeakerProgress,
   promoteUserRank,
 } from '../utils/rankService.js'
+import { validateAvatar } from '../utils/validateAvatarUrl.js'
 
 dotenv.config()
 
@@ -229,7 +230,15 @@ const updateProfile = async (req, res) => {
     if (firstName !== undefined)
       updateData.firstName = firstName.trim()
     if (lastName !== undefined) updateData.lastName = lastName.trim()
-    if (avatar !== undefined) updateData.avatar = avatar.trim()
+    if (avatar !== undefined) {
+      const safeAvatar = validateAvatar(avatar.trim())
+      if (safeAvatar === null) {
+        return res
+          .status(400)
+          .json({ message: 'Недопустимый URL аватара' })
+      }
+      updateData.avatar = safeAvatar
+    }
 
     // 2. Если пользователь хочет изменить никнейм (displayName)
     if (displayName) {
