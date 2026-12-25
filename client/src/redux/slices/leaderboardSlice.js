@@ -5,23 +5,25 @@ const fetchLeaderboard = createAsyncThunk(
   'leaderboard/fetch',
   async (type = 'global', { rejectWithValue }) => {
     try {
-      const res = await axiosInstance.get(`/leaderboard/get?type=${type}`)
+      const res = await axiosInstance.get(
+        `/leaderboard/get?type=${type}`,
+      )
       // Возвращаем вместе с типом, чтобы редьюсер знал, куда положить данные
       return { data: res.data, type }
     } catch (err) {
       return rejectWithValue(err.response?.data || 'Ошибка сервера')
-    } 
-  }
+    }
+  },
 )
 
 const leaderboardSlice = createSlice({
   name: 'leaderboard',
   initialState: {
-    weeklyList: [],        // 📑 ТОП-10 за неделю
-    globalList: [],        // 📑 ТОП-10 за всё время
+    weeklyList: [], // 📑 ТОП-10 за неделю
+    globalList: [], // 📑 ТОП-10 за всё время
     weeklyCurrentUser: null, // 👤 Юзер за неделю
     globalCurrentUser: null, // 👤 Юзер за всё время
-    status: 'idle',    
+    status: 'idle',
     error: null,
   },
   reducers: {
@@ -32,25 +34,28 @@ const leaderboardSlice = createSlice({
       state.globalCurrentUser = null
       state.status = 'idle'
       state.error = null
-    }
+    },
   },
   extraReducers: (builder) => {
     builder
       .addCase(fetchLeaderboard.pending, (state) => {
         state.status = 'loading'
-        state.error = null 
+        state.error = null
       })
       .addCase(fetchLeaderboard.fulfilled, (state, action) => {
         state.status = 'succeeded'
         const { data, type } = action.payload
 
+        const leaderboard = data?.leaderboard ?? []
+        const currentUser = data?.currentUser ?? null
+
         // Распределяем данные в зависимости от того, какой тип запросили
         if (type === 'weekly') {
-          state.weeklyList = data.leaderboard
-          state.weeklyCurrentUser = data.currentUser
+          state.weeklyList = leaderboard
+          state.weeklyCurrentUser = currentUser
         } else {
-          state.globalList = data.leaderboard
-          state.globalCurrentUser = data.currentUser
+          state.globalList = leaderboard
+          state.globalCurrentUser = currentUser
         }
       })
       .addCase(fetchLeaderboard.rejected, (state, action) => {

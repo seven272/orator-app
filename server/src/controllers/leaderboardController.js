@@ -39,7 +39,9 @@ const getLeaderboard = async (req, res) => {
       displayName: user.displayName || 'Аноним',
       level: user.progression?.level || 1,
       ...getRankInfo(user.progression?.speakerRank ?? 0),
-      score: isWeekly ? user.weeklyXp : user.stats.lifetimeXp,
+      score: isWeekly
+        ? user.weeklyXp || 0
+        : user.stats?.lifetimeXp || 0,
       isPremium: user.isPremium,
       avatar: user.avatar,
     }))
@@ -71,8 +73,8 @@ const getLeaderboard = async (req, res) => {
           level: currentUser.progression?.level || 1,
           ...getRankInfo(currentUser.progression?.speakerRank ?? 0),
           score: isWeekly
-            ? currentUser.weeklyXp
-            : currentUser.stats.lifetimeXp,
+            ? currentUser.weeklyXp || 0
+            : currentUser.stats.lifetimeXp || 0,
           isPremium: currentUser.isPremium,
           avatar: currentUser.avatar,
         }
