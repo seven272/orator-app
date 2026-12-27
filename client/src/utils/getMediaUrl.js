@@ -1,8 +1,14 @@
-const SERVER_ORIGIN = 'https://govorix.ru'
-
 const isNativeApp =
   Boolean(import.meta.env.VITE_APP_STORE) ||
   Boolean(window.Capacitor?.isNativePlatform?.())
+
+const isDev = import.meta.env.MODE === 'development'
+
+const SERVER_ORIGIN = isNativeApp
+  ? 'https://govorix.ru'
+  : isDev
+    ? 'http://localhost:5020'
+    : ''
 
 const getMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return ''
@@ -17,8 +23,8 @@ const getMediaUrl = (url) => {
     return url
   }
 
-  // Для нативного приложения добавляем домен сервера к относительным путям (/api/static/...)
-  if (isNativeApp) {
+  // Для нативного приложения и локальной разработки добавляем домен/порт сервера к относительным путям (/api/static/...)
+  if (SERVER_ORIGIN) {
     const normalizedPath = url.startsWith('/') ? url : `/${url}`
     return `${SERVER_ORIGIN}${normalizedPath}`
   }
@@ -26,4 +32,4 @@ const getMediaUrl = (url) => {
   return url
 }
 
-export {getMediaUrl}
+export { getMediaUrl }

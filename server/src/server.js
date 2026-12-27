@@ -63,7 +63,6 @@ app.use('/api/knowledge', knowledgeRoutes)
 app.use('/api/events', eventRoutes)
 app.use('/api/payment-policy', paymentPolicyRoutes)
 
-
 const start = async () => {
   try {
     await connectDB()

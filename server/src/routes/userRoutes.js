@@ -12,13 +12,15 @@ import {
   linkEmailToVkAccount,
   linkVkToEmailAccount,
   mergeAccounts,
+  uploadAvatar
 
 } from '../controllers/userController.js'
-import upload from '../middlewares/upload.js'
+
 import {
   checkAuth,
   optionalAuth,
 } from '../middlewares/authMiddleware.js'
+import { uploadAvatarMiddleware } from '../middlewares/upload.js'
 //middleware авторизации VK
 import { verifyVkSignature } from '../middlewares/vkLaunchParamsAuth.js'
 
@@ -28,17 +30,8 @@ const router = new Router()
 router.post(
   '/upload-avatar',
   checkAuth,
-  upload.single('avatar'),
-  (req, res) => {
-    try {
-      res.status(201).json({
-        message: 'Изображение аватара успешно загружено',
-        url: `static/avatars/${req.file.filename}`,
-      })
-    } catch (error) {
-      console.log('Ошибка сервера при загрузке аватара', error)
-    }
-  },
+  uploadAvatarMiddleware,
+  uploadAvatar,
 )
 
 router.post('/register', register)
@@ -53,7 +46,7 @@ router.post('/vk-register', verifyVkSignature, vkRegister)
 
 router.post(
   '/link-email',
-  checkAuth,
+  checkAuth, 
   verifyVkSignature,
   linkEmailToVkAccount,
 )

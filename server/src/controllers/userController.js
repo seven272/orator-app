@@ -13,9 +13,8 @@ import { translit } from '../utils/transliterate.js'
 import { validatePasswordStrength } from '../utils/passwordValidator.js'
 import {
   calculateSpeakerProgress,
-  promoteUserRank,
 } from '../utils/rankService.js'
-import { validateAvatar } from '../utils/validateAvatarUrl.js'
+import { deleteLocalAvatarFile, validateAvatar } from '../utils/avatarHelper.js'
 
 dotenv.config()
 
@@ -210,12 +209,58 @@ const getMe = async (req, res) => {
     })
   }
 }
+
+
+// Загрузка и мгновенное сохранение аватара пользователя
+const uploadAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        message: 'Файл изображения не получен',
+      })
+    }
+
+    const newAvatarUrl = `/api/static/avatars/${req.file.filename}`
+    const existingUser = await User.findById(req.userId)
+
+    if (!existingUser) {
+      await deleteLocalAvatarFile(newAvatarUrl)
+      return res
+        .status(404)
+        .json({ message: 'Пользователь не найден' })
+    }
+
+    const oldAvatar = existingUser.avatar
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.userId,
+      { $set: { avatar: newAvatarUrl } },
+      { new: true, runValidators: true },
+    ).select('-password')
+
+    if (oldAvatar && oldAvatar !== newAvatarUrl) {
+      await deleteLocalAvatarFile(oldAvatar)
+    }
+
+    return res.status(200).json({
+      user: updatedUser,
+      url: newAvatarUrl,
+      message: 'Аватар успешно обновлен',
+    })
+  } catch (error) {
+    console.error('Ошибка сервера при загрузке аватара:', error)
+    return res.status(500).json({
+      message: 'Ошибка сервера при загрузке аватара',
+    })
+  }
+}
+
+
 // Обновление профиля пользователя
 const updateProfile = async (req, res) => {
   try {
     const userId = req.userId
 
-    // 🔥 Теперь деструктурируем password (новый пароль) из тела запроса
     const {
       firstName,
       lastName,
@@ -225,13 +270,25 @@ const updateProfile = async (req, res) => {
       password,
     } = req.body
 
+    const existingUser = await User.findById(userId)
+    if (!existingUser) {
+      return res
+        .status(404)
+        .json({ message: 'Пользователь не найден' })
+    }
+
+    const oldAvatar = existingUser.avatar
+
     // 1. Формируем объект для обновления
     const updateData = {}
-    if (firstName !== undefined)
+    if (firstName !== undefined) {
       updateData.firstName = firstName.trim()
-    if (lastName !== undefined) updateData.lastName = lastName.trim()
+    }
+    if (lastName !== undefined) {
+      updateData.lastName = lastName.trim()
+    }
     if (avatar !== undefined) {
-      const safeAvatar = validateAvatar(avatar.trim())
+      const safeAvatar = validateAvatar(avatar, existingUser)
       if (safeAvatar === null) {
         return res
           .status(400)
@@ -244,10 +301,9 @@ const updateProfile = async (req, res) => {
     if (displayName) {
       const cleanDisplayName = displayName.trim()
 
-      // Проверяем, не занят ли ник кем-то другим
       const isNicknameTaken = await User.findOne({
         displayName: cleanDisplayName,
-        _id: { $ne: userId }, // Исключаем самого себя из поиска
+        _id: { $ne: userId },
       })
 
       if (isNicknameTaken) {
@@ -259,18 +315,16 @@ const updateProfile = async (req, res) => {
       updateData.displayName = cleanDisplayName
     }
 
-    // 3. Если пользователь хочет изменить Email (или привязать его через форму редактирования)
+    // 3. Если пользователь хочет изменить Email
     if (email) {
       const cleanEmail = email.toLowerCase().trim()
 
-      // Проверяем, не занята ли почта кем-то другим
       const isEmailTaken = await User.findOne({
         email: cleanEmail,
-        _id: { $ne: userId }, // Исключаем самого себя из поиска
+        _id: { $ne: userId },
       })
 
       if (isEmailTaken) {
-        // 🔥 ИСПРАВЛЕНО: Меняем ключ на targetUserId для синхронизации со структурой authSlice
         return res.status(409).json({
           code: 'EMAIL_ALREADY_TAKEN',
           message:
@@ -282,17 +336,17 @@ const updateProfile = async (req, res) => {
       updateData.email = cleanEmail
     }
 
-    // 🔥 4. НОВАЯ ЛОГИКА: Если пользователь ввел новый пароль
+    // 4. Если пользователь ввел новый пароль
     if (password && password.trim() !== '') {
       const passwordError = validatePasswordStrength(
         password,
-        email || req.user?.email,
+        email || existingUser.email,
       )
 
       if (passwordError) {
         return res.status(400).json({ message: passwordError })
       }
-      // Хешируем пароль перед записью в базу данных
+
       const salt = bcrypt.genSaltSync(10)
       const hashedPassword = bcrypt.hashSync(password, salt)
 
@@ -300,31 +354,33 @@ const updateProfile = async (req, res) => {
     }
 
     // 5. Обновляем пользователя в базе данных
-    // { new: true } возвращает уже обновленный документ, runValidators запускает проверки схемы
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       { $set: updateData },
       { new: true, runValidators: true },
     ).select('-password')
 
-    if (!updatedUser) {
-      return res
-        .status(404)
-        .json({ message: 'Пользователь не найден' })
+    // 6. Если аватар изменился (например, нажали "Вернуть из соцсети") и старый был локальным — удаляем его с диска
+    if (
+      updateData.avatar !== undefined &&
+      oldAvatar &&
+      oldAvatar !== updateData.avatar
+    ) {
+      await deleteLocalAvatarFile(oldAvatar)
     }
 
-    // 6. Возвращаем обновленные данные
-    res.status(200).json({
+    return res.status(200).json({
       user: updatedUser,
       message: 'Профиль успешно обновлен',
     })
   } catch (error) {
     console.error('Ошибка в контроллере updateProfile:', error)
-    res.status(500).json({
+    return res.status(500).json({
       message: 'Ошибка сервера при обновлении профиля',
     })
   }
 }
+
 
 // авторизация через сайт и кнопку Вкотакте
 const vkWebsiteAuth = async (req, res) => {
@@ -1154,4 +1210,5 @@ export {
   linkVkToEmailAccount,
   mergeAccounts,
   getUserProfile,
+  uploadAvatar
 }

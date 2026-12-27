@@ -4,11 +4,22 @@ import { message } from 'antd'
 import { FiUser } from 'react-icons/fi'
 import { FaRegEdit } from 'react-icons/fa'
 
-import { fetchUpdateProfile } from '../../../../redux/slices/authSlice'
-import axiosInstance from '../../../../utils/axiosInstance'
+import {
+  fetchUpdateProfile,
+  fetchUploadAvatar,
+} from '../../../../redux/slices/authSlice'
 import usePreviewImg from '../../../../utils/usePreviewImg'
 import { getMediaUrl } from '../../../../utils/getMediaUrl'
 import styles from './ProfileForm.module.css'
+
+const ALLOWED_AVATAR_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5 МБ
 
 const ProfileForm = () => {
   const dispatch = useDispatch()
@@ -22,12 +33,10 @@ const ProfileForm = () => {
     user?.displayName || '',
   )
   const [email, setEmail] = useState(user?.email || '')
-  const [avatar, setAvatar] = useState(user?.avatar || '')
-
-  // 🔥 НОВЫЙ СТЕЙТ: Для изменения существующего пароля
   const [newPassword, setNewPassword] = useState('')
 
   const [isProfileSaving, setIsProfileSaving] = useState(false)
+  const [isAvatarUploading, setIsAvatarUploading] = useState(false)
   const { handleImageChange, imgUrl, setImgUrl } = usePreviewImg()
 
   useEffect(() => {
@@ -36,34 +45,29 @@ const ProfileForm = () => {
       setLastName(user.lastName || '')
       setDisplayName(user.displayName || '')
       setEmail(user.email || '')
-      setAvatar(user.avatar || '')
+      setImgUrl(user.avatar || '')
     }
-  }, [user])
-
-  useEffect(() => {
-    if (avatar && avatar !== '') {
-      setImgUrl(avatar)
-    }
-  }, [avatar, setImgUrl])
+  }, [user, setImgUrl])
 
   const handleUpdateProfile = async (evt) => {
     evt.preventDefault()
+    if (isAvatarUploading) return
+
     setIsProfileSaving(true)
     try {
-      // 🔥 Передаем newPassword на бэкенд вместе со всеми полями
       await dispatch(
         fetchUpdateProfile({
           firstName,
           lastName,
           displayName,
           email,
-          avatar,
-          password: newPassword || undefined, // отправляем только если заполнено
+          avatar: user?.avatar || '',
+          password: newPassword || undefined,
         }),
       ).unwrap()
 
       message.success('Профиль успешно обновлен!')
-      setNewPassword('') // зачищаем инпут пароля после успеха
+      setNewPassword('')
     } catch (err) {
       message.error(err || 'Не удалось обновить профиль')
     } finally {
@@ -71,56 +75,72 @@ const ProfileForm = () => {
     }
   }
 
-    const handleAvatarChange = async (evt) => {
+  const handleAvatarChange = async (evt) => {
     const fileData = evt.target.files?.[0]
     if (!fileData) return
 
+    if (!ALLOWED_AVATAR_TYPES.includes(fileData.type)) {
+      evt.target.value = ''
+      message.error(
+        'Неверный формат изображения. Разрешены JPEG, PNG, WebP и GIF',
+      )
+      return
+    }
+
+    if (fileData.size > MAX_AVATAR_SIZE) {
+      evt.target.value = ''
+      message.error('Размер изображения не должен превышать 5 МБ')
+      return
+    }
+
+    // Показываем мгновенное превью до ответа сервера
+    handleImageChange(evt)
+    evt.target.value = ''
+
+    setIsAvatarUploading(true)
     try {
       const formData = new FormData()
       formData.append('avatar', fileData)
 
-      const { data } = await axiosInstance.post(
-        '/user/upload-avatar',
-        formData,
-      )
-      const url = data.url
-
-      if (url) {
-        const cleanFileUrl = url.startsWith('/') ? url : `/${url}`
-        setAvatar(cleanFileUrl)
-        setImgUrl(cleanFileUrl)
-      }
-      message.success('Изображение загружено на сервер')
-    } catch (error) {
-      console.warn(error)
-      message.error('Ошибка при загрузке изображения')
+      await dispatch(fetchUploadAvatar(formData)).unwrap()
+      message.success('Аватар успешно обновлен')
+    } catch (err) {
+      setImgUrl(user?.avatar || '')
+      message.error(err || 'Ошибка при загрузке изображения')
+    } finally {
+      setIsAvatarUploading(false)
     }
   }
 
-
-  const handleResetAvatar = () => {
+  const handleResetAvatar = async () => {
     const originalAvatar =
       user?.socialProfilesData?.vk?.avatar ||
       user?.socialProfilesData?.google?.avatar
-    if (originalAvatar) {
-      setAvatar(originalAvatar)
-      setImgUrl(originalAvatar)
+    if (!originalAvatar) return
+
+    setIsAvatarUploading(true)
+    try {
+      await dispatch(
+        fetchUpdateProfile({ avatar: originalAvatar }),
+      ).unwrap()
+      message.success('Аватар из соцсети восстановлен')
+    } catch (err) {
+      message.error(err || 'Не удалось восстановить аватар')
+    } finally {
+      setIsAvatarUploading(false)
     }
   }
 
-  const hasSocialAvatar = Boolean(
+  const socialAvatar =
     user?.socialProfilesData?.vk?.avatar ||
-    user?.socialProfilesData?.google?.avatar,
-  )
-  const isAvatarChanged =
-    avatar !==
-    (user?.socialProfilesData?.vk?.avatar ||
-      user?.socialProfilesData?.google?.avatar)
+    user?.socialProfilesData?.google?.avatar
+  const hasSocialAvatar = Boolean(socialAvatar)
+  const isAvatarChanged = (user?.avatar || '') !== socialAvatar
 
-  // 📌 🔥 УМНОЕ УСЛОВИЕ: Поля Email/Пароль видны, если юзер пришел с сайта (нет vkId)
-  // ИЛИ если он из ВК, но УЖЕ привязал почту через блок ProfileConnections
   const isEmailFieldsVisible =
     !user?.vkId || (user?.vkId && user?.email)
+
+  const isFormBusy = isProfileSaving || isAvatarUploading
 
   return (
     <form
@@ -142,6 +162,7 @@ const ProfileForm = () => {
               src={getMediaUrl(imgUrl)}
               alt="Avatar Preview"
               className={styles.avatar_preview_img}
+              onError={() => setImgUrl('')}
             />
           ) : (
             <FiUser size={35} className={styles.avatar_icon} />
@@ -152,17 +173,19 @@ const ProfileForm = () => {
             type="file"
             ref={avatarInputRef}
             onChange={handleAvatarChange}
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             style={{ display: 'none' }}
-            disabled={isProfileSaving}
+            disabled={isFormBusy}
           />
           <button
             type="button"
             className={styles.upload_btn_inline}
             onClick={() => avatarInputRef.current.click()}
-            disabled={isProfileSaving}
+            disabled={isFormBusy}
           >
-            Выбрать новый файл
+            {isAvatarUploading
+              ? 'Загрузка...'
+              : 'Выбрать новый файл'}
           </button>
 
           {hasSocialAvatar && isAvatarChanged && (
@@ -170,7 +193,7 @@ const ProfileForm = () => {
               type="button"
               className={styles.reset_avatar_link}
               onClick={handleResetAvatar}
-              disabled={isProfileSaving}
+              disabled={isFormBusy}
             >
               Вернуть из соцсети
             </button>
@@ -212,7 +235,6 @@ const ProfileForm = () => {
         />
       </div>
 
-      {/* 📌 🔥 ДИНАМИЧЕСКИЕ ПОЛЯ: Рендерим почту и смену пароля только по нашему условию */}
       {isEmailFieldsVisible && (
         <>
           <div className={styles.input_group}>
@@ -242,7 +264,7 @@ const ProfileForm = () => {
       <button
         type="submit"
         className={styles.primary_btn}
-        disabled={isProfileSaving || isLoading}
+        disabled={isFormBusy || isLoading}
       >
         {isProfileSaving ? 'Сохранение...' : 'Сохранить изменения'}
       </button>

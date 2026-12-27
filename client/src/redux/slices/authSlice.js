@@ -141,6 +141,26 @@ const fetchUpdateProfile = createAsyncThunk(
   },
 )
 
+// Загрузка и сохранение нового аватара
+const fetchUploadAvatar = createAsyncThunk(
+  'auth/fetchUploadAvatar',
+  async (formData, { rejectWithValue }) => {
+    try {
+      const res = await axiosInstance.post(
+        '/user/upload-avatar',
+        formData,
+      )
+      return res.data
+    } catch (error) {
+      const errorMsg =
+        error.response?.data?.message ||
+        'Ошибка при загрузке изображения'
+      return rejectWithValue(errorMsg)
+    }
+  },
+)
+
+
 // Привязка Email к VK-аккаунту
 const fetchLinkEmail = createAsyncThunk(
   'auth/fetchLinkEmail',
@@ -391,6 +411,15 @@ const authSlice = createSlice({
         state.isLoading = false
         state.error = action.payload
       })
+         // ==========================================
+      //  ЗАГРУЗКА НОВОГО АВАТАРА
+      // ==========================================
+      .addCase(fetchUploadAvatar.fulfilled, (state, action) => {
+        if (action.payload?.user) {
+          state.user = action.payload.user
+        }
+        state.error = null
+      })
 
       // ==========================================
       // 8. ПРИВЯЗКА EMAIL К VK-АККАУНТУ
@@ -500,6 +529,7 @@ export {
   fetchLinkEmail,
   fetchMergeAccounts,
   fetchUpdateProfile,
+  fetchUploadAvatar,
   fetchVkWebsiteAuth,
   checkIsAuth,
   checkIsVkGuest,
