@@ -10,6 +10,8 @@ import {
 } from '../../../../redux/slices/authSlice'
 import usePreviewImg from '../../../../utils/usePreviewImg'
 import { getMediaUrl } from '../../../../utils/getMediaUrl'
+import { validateProfileForm } from '../../../../utils/validateProfileForm'
+
 import styles from './ProfileForm.module.css'
 
 const ALLOWED_AVATAR_TYPES = [
@@ -37,6 +39,8 @@ const ProfileForm = () => {
 
   const [isProfileSaving, setIsProfileSaving] = useState(false)
   const [isAvatarUploading, setIsAvatarUploading] = useState(false)
+  const [formErrors, setFormErrors] = useState({})
+
   const { handleImageChange, imgUrl, setImgUrl } = usePreviewImg()
 
   useEffect(() => {
@@ -50,9 +54,24 @@ const ProfileForm = () => {
   }, [user, setImgUrl])
 
   const handleUpdateProfile = async (evt) => {
-    evt.preventDefault()
+     evt.preventDefault()
     if (isAvatarUploading) return
 
+    const { isValid, errors } = validateProfileForm({
+      displayName,
+      firstName,
+      lastName,
+      email,
+      newPassword,
+      isEmailVisible: isEmailFieldsVisible,
+    })
+
+    if (!isValid) {
+      setFormErrors(errors)
+      return
+    }
+
+    setFormErrors({})
     setIsProfileSaving(true)
     try {
       await dispatch(
@@ -131,6 +150,12 @@ const ProfileForm = () => {
     }
   }
 
+  const clearFieldError = (field) => {
+  if (formErrors[field]) {
+    setFormErrors((prev) => ({ ...prev, [field]: '' }))
+  }
+}
+
   const socialAvatar =
     user?.socialProfilesData?.vk?.avatar ||
     user?.socialProfilesData?.google?.avatar
@@ -201,16 +226,24 @@ const ProfileForm = () => {
         </div>
       </div>
 
-      <div className={styles.input_group}>
+     <div className={styles.input_group}>
         <label>Никнейм</label>
         <input
           type="text"
           value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
+          onChange={(e) => {
+            setDisplayName(e.target.value)
+            clearFieldError('displayName')
+          }}
           placeholder="Ваш никнейм"
+          className={formErrors.displayName ? styles.input_error : ''}
           disabled={isProfileSaving}
-          required
         />
+        {formErrors.displayName && (
+          <span className={styles.error_text}>
+            {formErrors.displayName}
+          </span>
+        )}
       </div>
 
       <div className={styles.input_group}>
@@ -218,10 +251,19 @@ const ProfileForm = () => {
         <input
           type="text"
           value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
+          onChange={(e) => {
+            setFirstName(e.target.value)
+            clearFieldError('firstName')
+          }}
           placeholder="Имя"
+          className={formErrors.firstName ? styles.input_error : ''}
           disabled={isProfileSaving}
         />
+        {formErrors.firstName && (
+          <span className={styles.error_text}>
+            {formErrors.firstName}
+          </span>
+        )}
       </div>
 
       <div className={styles.input_group}>
@@ -229,10 +271,19 @@ const ProfileForm = () => {
         <input
           type="text"
           value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
+          onChange={(e) => {
+            setLastName(e.target.value)
+            clearFieldError('lastName')
+          }}
           placeholder="Фамилия"
+          className={formErrors.lastName ? styles.input_error : ''}
           disabled={isProfileSaving}
         />
+        {formErrors.lastName && (
+          <span className={styles.error_text}>
+            {formErrors.lastName}
+          </span>
+        )}
       </div>
 
       {isEmailFieldsVisible && (
@@ -240,12 +291,21 @@ const ProfileForm = () => {
           <div className={styles.input_group}>
             <label>Email (Почта)</label>
             <input
-              type="email"
+              type="text"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                clearFieldError('email')
+              }}
               placeholder="example@mail.ru"
+              className={formErrors.email ? styles.input_error : ''}
               disabled={isProfileSaving}
             />
+            {formErrors.email && (
+              <span className={styles.error_text}>
+                {formErrors.email}
+              </span>
+            )}
           </div>
 
           <div className={styles.input_group}>
@@ -253,10 +313,21 @@ const ProfileForm = () => {
             <input
               type="password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              onChange={(e) => {
+                setNewPassword(e.target.value)
+                clearFieldError('newPassword')
+              }}
               placeholder="Введите новый пароль"
+              className={
+                formErrors.newPassword ? styles.input_error : ''
+              }
               disabled={isProfileSaving}
             />
+            {formErrors.newPassword && (
+              <span className={styles.error_text}>
+                {formErrors.newPassword}
+              </span>
+            )}
           </div>
         </>
       )}

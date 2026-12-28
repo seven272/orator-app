@@ -4,7 +4,7 @@ import { fetchCompleteExercise } from './exerciseSlice'
 
 // Асинхронный запрос для получения заданий дня
 const fetchDailyTasks = createAsyncThunk(
-  'daily/fetchDailyTasks',
+  'daily/fetchDailyTasks', 
   async (_, { rejectWithValue }) => {
     try {
       const res = await axiosInstance.get('/daily-tasks/get')

@@ -130,25 +130,37 @@ const AntonymClash = ({ alias, isDaily }) => {
   }, [status, timeLeft])
 
   // 📌 Функция подсветки ключевых слов для инверсии смыслов
+  // 📌 Функция подсветки ключевых слов для инверсии смыслов
   const renderHighlightedText = () => {
     const { text, keys } = task
     if (!keys || keys.length === 0) return text
 
-    // Создаем регулярное выражение из ключевых слов с границами слов
-    // eslint-disable-next-line no-useless-escape
-    const escapedKeys = keys.map(k => k.replace(/[-\/\\^\$*+?.()|[\]{}]/g, '\\$&'))
-    const regex = new RegExp(`\\b(${escapedKeys.join('|')})\\b`, 'gi')
-    
+    // Сортируем от длинных к коротким и экранируем спецсимволы
+    const escapedKeys = [...keys]
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length)
+      .map((k) => k.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'))
+
+    if (escapedKeys.length === 0) return text
+
+    // Границы слова с поддержкой кириллицы (слева и справа нет букв/цифр)
+    const regex = new RegExp(
+      `(?<![а-яА-ЯёЁa-zA-Z0-9_])(${escapedKeys.join('|')})(?![а-яА-ЯёЁa-zA-Z0-9_])`,
+      'gi',
+    )
+
     const parts = text.split(regex)
-    
-    return parts.map((part, index) => {
-      const isKey = keys.some(key => key.toLowerCase() === part.toLowerCase())
-      return isKey ? (
-        <strong key={index} className={styles.highlight_word}>{part}</strong>
+    const lowerKeysSet = new Set(keys.map((k) => k.toLowerCase()))
+
+    return parts.map((part, index) =>
+      lowerKeysSet.has(part.toLowerCase()) ? (
+        <strong key={index} className={styles.highlight_word}>
+          {part}
+        </strong>
       ) : (
         part
-      )
-    })
+      ),
+    )
   }
 
   return (

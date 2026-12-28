@@ -134,7 +134,7 @@ const Association = ({ alias, isDaily }) => {
 
   return (
     <div className={styles.main_association}>
-      <h2 className={styles.title}>Словестный мост</h2>
+      <h2 className={styles.title}>Словесный мост</h2>
       <p className={styles.descr}>Найди общее между двумя словами</p>
 
       <div className={styles.screen}>

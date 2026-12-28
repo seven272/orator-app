@@ -2,7 +2,7 @@
   max-width: 600px;
   width: 100%;
   margin: 0 auto;
-  min-height: 100vh;
+  height: auto;
   /* Переключаем на единый чистый премиальный фон, как и во внутренних экранах */
   background-color: var(--color-bg-layout); 
   box-sizing: border-box;

@@ -7,10 +7,13 @@ import {
   checkInviteToken,
   checkRatingStatus,
   getLiveDuelStats,
-  uploadAudioTrack, // Новый контроллер
+  uploadAudioTrack,
 } from '../controllers/liveDuelController.js'
 
-import { checkAuth } from '../middlewares/authMiddleware.js'
+import {
+  checkAuth,
+  optionalAuth,
+} from '../middlewares/authMiddleware.js'
 import { checkDuelLimits } from '../middlewares/duelLimitMiddleware.js'
 import upload from '../middlewares/upload.js'
 
@@ -30,7 +33,7 @@ router.post(
 )
 
 // --- Инвайты, статусы оценок и дашборд статистики ---
-router.get('/check-invite/:token', checkAuth, checkInviteToken)
+router.get('/check-invite/:token', optionalAuth, checkInviteToken)
 router.get('/rating-status/:roomId', checkAuth, checkRatingStatus)
 router.get('/dashboard-stats', checkAuth, getLiveDuelStats)
 

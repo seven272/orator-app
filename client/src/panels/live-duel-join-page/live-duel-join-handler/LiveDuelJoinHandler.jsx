@@ -5,15 +5,17 @@ import {
   fetchCheckInviteToken,
   fetchJoinLiveRoom,
 } from '../../../redux/slices/liveDuelSlice'
-import styles from './LiveDuelJoinHandler.module.css' 
+import { checkIsAuth } from '../../../redux/slices/authSlice'
+import AvatarOrPlaceholder from '../../../components/avatar-or-placeholder/AvatarOrPlaceholder'
+import styles from './LiveDuelJoinHandler.module.css'
 
 const LiveDuelJoinHandler = () => {
-  const dispatch = useDispatch() 
+  const dispatch = useDispatch()
   const navigate = useNavigate()
-  const params = useParams()
-  const token = params?.token
+  const { token } = useParams()
 
- 
+  const isAuth = useSelector(checkIsAuth)
+  const isAuthLoading = useSelector((state) => state.auth.isLoading)
 
   const [checking, setChecking] = useState(true)
   const [inviteError, setInviteError] = useState(null)
@@ -23,6 +25,8 @@ const LiveDuelJoinHandler = () => {
     useSelector((state) => state.liveDuel)
 
   useEffect(() => {
+    if (isAuthLoading) return
+
     if (!token) {
       setInviteError('Токен приглашения отсутствует.')
       setChecking(false)
@@ -32,20 +36,38 @@ const LiveDuelJoinHandler = () => {
     dispatch(fetchCheckInviteToken({ token }))
       .unwrap()
       .then((res) => {
+        // Если участник обновил страницу посреди дуэли — сразу возвращаем в комнату
+        if (res.alreadyJoined && isAuth) {
+          dispatch(fetchJoinLiveRoom({ inviteToken: token }))
+            .unwrap()
+            .then(() => navigate('/live-duel', { replace: true }))
+            .catch(() => setChecking(false))
+          return
+        }
+
         setHostUser(res.room?.userA)
         setChecking(false)
       })
       .catch((err) => {
-        setInviteError(err)
+        setInviteError(
+          typeof err === 'string'
+            ? err
+            : err?.message || 'Ссылка недействительна или устарела.',
+        )
         setChecking(false)
       })
-  }, [token, dispatch])
+  }, [token, isAuthLoading, isAuth, dispatch, navigate])
 
   const handleConfirmJoin = () => {
+    if (!isAuth) {
+      navigate('/live-duel')
+      return
+    }
+
     dispatch(fetchJoinLiveRoom({ inviteToken: token }))
       .unwrap()
       .then(() => {
-        navigate('/live-duel')
+        navigate('/live-duel', { replace: true })
       })
       .catch(() => {})
   }
@@ -54,8 +76,7 @@ const LiveDuelJoinHandler = () => {
     navigate('/live-duel')
   }
 
-  // 1. Состояние проверки ссылки
-  if (checking) {
+  if (checking || isAuthLoading) {
     return (
       <div className={styles.container}>
         <div className={styles.statusText}>Проверка ссылки...</div>
@@ -63,7 +84,6 @@ const LiveDuelJoinHandler = () => {
     )
   }
 
-  // 2. Состояние ошибки
   if (inviteError || joiningError) {
     return (
       <div className={styles.container}>
@@ -85,45 +105,53 @@ const LiveDuelJoinHandler = () => {
     )
   }
 
-  // 3. Экран подтверждения
   return (
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.avatarWrapper}>
-          {hostUser?.avatar ? (
-            <img
-              src={hostUser.avatar}
-              alt="Avatar"
-              className={styles.avatar}
-            />
-          ) : (
-            <div className={styles.avatarPlaceholder}>🎙️</div>
-          )}
+          <AvatarOrPlaceholder user={hostUser} sizeClass="size_l" />
         </div>
 
         <h2 className={styles.title}>Вас вызывают на дуэль!</h2>
         <p className={styles.subtitle}>
           Пользователь{' '}
-          <strong>{hostUser?.displayName || 'Оратор'}</strong> приглашает
-          вас на баттл.
+          <strong>{hostUser?.displayName || 'Оратор'}</strong>{' '}
+          приглашает вас на баттл.
         </p>
 
-        <div className={styles.actions}>
-          <button
-            className={`${styles.btn} ${styles.btnPrimary}`}
-            onClick={handleConfirmJoin}
-            disabled={joiningLoading}
-          >
-            {joiningLoading ? 'Вход...' : 'Принять вызов'}
-          </button>
-          <button
-            className={`${styles.btn} ${styles.btnSecondary}`}
-            onClick={handleGoBack}
-            disabled={joiningLoading}
-          >
-            Отклонить
-          </button>
-        </div>
+        {!isAuth ? (
+          <div className={styles.actions}>
+            <button
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              onClick={handleConfirmJoin}
+            >
+              Войти и принять вызов
+            </button>
+            <button
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={handleGoBack}
+            >
+              На главную дуэлей
+            </button>
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            <button
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              onClick={handleConfirmJoin}
+              disabled={joiningLoading}
+            >
+              {joiningLoading ? 'Вход...' : 'Принять вызов'}
+            </button>
+            <button
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={handleGoBack}
+              disabled={joiningLoading}
+            >
+              Отклонить
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

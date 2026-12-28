@@ -9,6 +9,11 @@ const OfferPage = () => {
   const navigate = useNavigate()
 
   useEffect(() => {
+// Сбрасываем прокрутку экрана в самое начало при открытии страницы
+    window.scrollTo(0, 0)
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
 
@@ -16,7 +21,7 @@ const OfferPage = () => {
       'Самозанятый: Решетняк Михаил Михайлович',
       'ИНН: 784100357114',
       'Email: i727i@vk.com',
-      'Группа ВК: https://vk.com/studioid27',
+      'Группа ВК: https://vk.ru/studioid27',
     ]
 
     const fontSize = 12

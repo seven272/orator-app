@@ -8,12 +8,8 @@ import User from '../models/User.js'
 import { getXpThreshold } from '../utils/gamificationProgress.js'
 import { checkAchievements } from '../utils/achievementService.js'
 import generateDuelData from '../utils/liveDuelTopicSelector.js'
-import { DUEL_TOPICS } from '../constants/duelTopics.js'
 import { trackLiveDuel } from '../utils/feedService.js'
 
-/**
- * Вспомогательный хелпер удаления файла при ошибках валидации
- */
 const removeFileOnError = (filePath) => {
   if (!filePath) return
   fs.unlink(path.resolve(filePath), (err) => {
@@ -22,40 +18,33 @@ const removeFileOnError = (filePath) => {
         `[Multer Safety Cleanup] Ошибка удаления файла: ${filePath}`,
         err,
       )
-    } else {
-      console.log(
-        `[Multer Safety Cleanup] Успешно удален файл после ошибки: ${filePath}`,
-      )
     }
   })
 }
 
-// Инициализация комнаты (для Быстрого поиска, Ссылки или Календаря)
+// 1. Инициализация комнаты
 const createRoom = async (req, res) => {
   try {
-    const { creationType } = req.body // Из тела запроса scheduledAt больше не нужен
+    const { creationType } = req.body
     const userId = req.userId
 
-    // Валидация типов создания (допустимы только моментальный поиск и прямая ссылка)
     if (!['quick_search', 'direct_link'].includes(creationType)) {
       return res.status(400).json({
         success: false,
-        message:
-          'Недопустимый тип создания комнаты. Календарь больше не поддерживается.',
+        message: 'Недопустимый тип создания комнаты.',
       })
     }
 
-    // Собираем объект roomData строго под новую концепцию асинхронных аудио-баттлов
     const roomData = {
       userA: userId,
       userB: null,
       creationType,
       topic: generateDuelData(),
       status: 'pending',
-      audioTracks: [], // 🚀 Инициализируем пустой массив для будущих аудиосообщений
+      audioTracks: [],
+      lastSeenA: new Date(),
     }
 
-    // Если создается комната по прямой ссылке — генерируем токен
     if (creationType === 'direct_link') {
       roomData.inviteToken = crypto.randomBytes(8).toString('hex')
     }
@@ -70,7 +59,7 @@ const createRoom = async (req, res) => {
   }
 }
 
-// Подключение Игрока Б (Вход по ссылке-инвайту или через быстрый поиск)
+// 2. Подключение Игрока Б (или возврат участника при обновлении страницы)
 const joinRoom = async (req, res) => {
   try {
     const { inviteToken, roomId } = req.body
@@ -78,16 +67,14 @@ const joinRoom = async (req, res) => {
 
     let room
 
-    // 1. Поиск комнаты в зависимости от сценария входных данных
     if (inviteToken) {
       room = await LiveDuel.findOne({
         inviteToken,
-        status: 'pending',
+        status: { $in: ['pending', 'active'] },
       })
     } else if (roomId) {
       room = await LiveDuel.findById(roomId)
     } else {
-      // Быстрый поиск: ищем свободную комнату, где создатель НЕ текущий пользователь
       room = await LiveDuel.findOne({
         creationType: 'quick_search',
         status: 'pending',
@@ -106,11 +93,25 @@ const joinRoom = async (req, res) => {
       })
     }
 
-    if (room.userA.toString() === userBId.toString()) {
+    const isUserA = room.userA.toString() === userBId.toString()
+    const isUserB =
+      room.userB && room.userB.toString() === userBId.toString()
+
+    // Если пользователь уже является участником комнаты — возвращаем его в бой
+    if (isUserA || isUserB) {
+      if (isUserA) room.lastSeenA = new Date()
+      if (isUserB) room.lastSeenB = new Date()
+      await room.save()
+
+      const populatedExisting = await LiveDuel.findById(room._id)
+        .populate('userA', 'displayName firstName avatar')
+        .populate('userB', 'displayName firstName avatar')
+        .populate('audioTracks.sender', 'displayName firstName avatar')
+
       return res.status(200).json({
         success: true,
-        message: 'Вы уже являетесь создателем этой комнаты',
-        room,
+        message: 'Вы вернулись в комнату дуэли',
+        room: populatedExisting,
       })
     }
 
@@ -122,9 +123,9 @@ const joinRoom = async (req, res) => {
       })
     }
 
-    // === УСПЕШНОЕ СОЕДИНЕНИЕ ИГРОКА Б ===
     room.userB = userBId
     room.status = 'active'
+    room.lastSeenB = new Date()
 
     await room.save()
 
@@ -145,10 +146,11 @@ const joinRoom = async (req, res) => {
   }
 }
 
-// Новый чистый контроллер только для ПУЛЛИНГА
+// 3. Пуллинг статуса комнаты + отслеживание онлайна оппонента
 const checkRoomStatus = async (req, res) => {
   try {
-    const { roomId } = req.body // Получаем ID комнаты
+    const { roomId } = req.body
+    const currentUserId = req.userId?.toString()
 
     if (!roomId) {
       return res
@@ -157,11 +159,8 @@ const checkRoomStatus = async (req, res) => {
     }
 
     const room = await LiveDuel.findById(roomId)
-      // Раскрываем данные создателя комнаты (User A)
       .populate('userA', 'displayName firstName avatar')
-      // Раскрываем данные оппонента (User B)
       .populate('userB', 'displayName firstName avatar')
-      // 🚀 САМОЕ ВАЖНОЕ: Раскрываем данные автора каждого аудио-трека внутри массива
       .populate('audioTracks.sender', 'displayName firstName avatar')
 
     if (!room) {
@@ -170,8 +169,40 @@ const checkRoomStatus = async (req, res) => {
         .json({ success: false, message: 'Комната не найдена' })
     }
 
-    // Просто отдаем комнату в ее текущем состоянии (pending, active, etc.)
-    return res.status(200).json({ success: true, room })
+    const now = new Date()
+    const userAId = room.userA?._id?.toString()
+    const userBId = room.userB?._id?.toString()
+
+    if (currentUserId === userAId) {
+      await LiveDuel.updateOne(
+        { _id: room._id },
+        { $set: { lastSeenA: now } },
+      )
+    } else if (currentUserId === userBId) {
+      await LiveDuel.updateOne(
+        { _id: room._id },
+        { $set: { lastSeenB: now } },
+      )
+    }
+
+    // Если от оппонента нет пинга более 12 секунд в активной дуэли — считаем, что он отключился
+    let isOpponentOffline = false
+    if (room.status === 'active' && room.userB) {
+      const opponentLastSeen =
+        currentUserId === userAId ? room.lastSeenB : room.lastSeenA
+      if (
+        opponentLastSeen &&
+        now.getTime() - new Date(opponentLastSeen).getTime() > 12000
+      ) {
+        isOpponentOffline = true
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      room,
+      isOpponentOffline,
+    })
   } catch (error) {
     return res
       .status(500)
@@ -179,6 +210,7 @@ const checkRoomStatus = async (req, res) => {
   }
 }
 
+// 4. Выставление или пропуск оценки
 const submitRating = async (req, res) => {
   try {
     const { roomId, rating } = req.body
@@ -197,12 +229,9 @@ const submitRating = async (req, res) => {
         .json({ success: false, message: 'Комната не найдена' })
     }
 
-    // Маркируем факт отправки формы пользователем.
-    // Если rating === null (нажали Пропустить), записываем в базу специальный маркер -1,
-    // чтобы отличить проголосовавшего от того, кто вообще еще не делал выбор (у кого дефолтный null)
-    const finalRatingValue = rating !== null ? rating : -1
+    const finalRatingValue =
+      rating !== null && rating !== undefined ? rating : -1
 
-    // Защита от накрутки наград и фиксация оценок
     if (room.userA.toString() === userId.toString()) {
       if (room.ratingFromA !== null) {
         return res.status(400).json({
@@ -229,8 +258,6 @@ const submitRating = async (req, res) => {
       })
     }
 
-    // 🚀 ЖЕЛЕЗОБЕТОННЫЙ ТРИГГЕР ЗАВЕРШЕНИЯ:
-    // Комната завершена, если оба участника совершили действие (выставили балл ИЛИ нажали "Пропустить", то есть у обоих поля больше не равны дефолтному null)
     const isAActionDone = room.ratingFromA !== null
     const isBActionDone = room.userB
       ? room.ratingFromB !== null
@@ -240,45 +267,6 @@ const submitRating = async (req, res) => {
       room.status = 'completed'
     }
 
-    await room.save()
-
-    // 🚀 УМНОЕ ЗАНУЛЕНИЕ ПАМЯТИ (Выполняется строго при окончательном завершении баттла)
-    if (
-      room.status === 'completed' &&
-      room.audioTracks &&
-      room.audioTracks.length > 0
-    ) {
-      console.log(
-        `[Server Storage] Старт зануления памяти для комнаты: ${roomId}`,
-      )
-
-      room.audioTracks.forEach((track) => {
-        if (track.fileUrl) {
-          // track.fileUrl содержит относительную строку вида "audio/1790591466565-voice.ogg"
-          // Склеиваем корневую папку загрузок и относительный путь из базы данных
-          // На выходе получим точный системный путь: "./src/uploads/audio/1790591466565-voice.ogg"
-          const absolutePath = path.resolve(
-            './src/uploads',
-            track.fileUrl,
-          )
-
-          fs.unlink(absolutePath, (err) => {
-            if (err) {
-              console.error(
-                `[Server Storage] Ошибка удаления аудио-трека (${absolutePath}):`,
-                err.message,
-              )
-            } else {
-              console.log(
-                `[Server Storage] Временный аудио-файл успешно удален: ${absolutePath}`,
-              )
-            }
-          })
-        }
-      })
-    }
-
-    // --- БЛОК ГЕЙМИФИКАЦИИ И НАГРАД ПОЛЬЗОВАТЕЛЯ ---
     const user = await User.findById(userId)
     if (!user) {
       return res
@@ -286,7 +274,6 @@ const submitRating = async (req, res) => {
         .json({ success: false, message: 'Пользователь не найден' })
     }
 
-    // Расчет календарного стрика активности (UTC 00:00:00)
     const now = new Date()
     const todayMs = new Date(now).setUTCHours(0, 0, 0, 0)
     const lastDate = user.streak.lastCompletedDate
@@ -308,34 +295,51 @@ const submitRating = async (req, res) => {
     }
     user.streak.lastCompletedDate = now
 
-    // Вычисление множителя опыта за серию дней
     let multiplier = 1
     if (user.streak.current >= 5) multiplier = 1.2
 
-    // Фиксированные базовые награды за живую дуэль
-    const baseRewardXp = 50
-    const baseRewardCoins = 5
+    const earnedXp = Math.round(50 * multiplier)
+    const earnedCoins = Math.round(5 * multiplier)
 
-    // Итоговые награды с учетом буста за стрик дней
-    const earnedXp = Math.round(baseRewardXp * multiplier)
-    const earnedCoins = Math.round(baseRewardCoins * multiplier)
-
-    // Обновляем начисленные очки оратора в документе комнаты (для истории)
     if (room.userA.toString() === userId.toString()) {
       room.pointsEarnedA = earnedXp
     } else {
       room.pointsEarnedB = earnedXp
     }
+
     await room.save()
 
-    // Начисление наград в документ пользователя
+    if (
+      room.status === 'completed' &&
+      room.audioTracks &&
+      room.audioTracks.length > 0
+    ) {
+      room.audioTracks.forEach((track) => {
+        if (track.fileUrl) {
+          const absolutePath = path.resolve(
+            import.meta.dirname,
+            '../uploads',
+            track.fileUrl,
+          )
+
+          fs.unlink(absolutePath, (err) => {
+            if (err && err.code !== 'ENOENT') {
+              console.error(
+                `[Server Storage] Ошибка удаления аудио-трека (${absolutePath}):`,
+                err.message,
+              )
+            }
+          })
+        }
+      })
+    }
+
     user.stats.lifetimeXp += earnedXp
     user.weeklyXp += earnedXp
     user.progression.xp += earnedXp
     user.progression.coins += earnedCoins
     user.stats.totalExercises = (user.stats.totalExercises || 0) + 1
 
-    // Повышение уровней ("Стакан")
     let isLevelUp = false
     while (
       user.progression.xp >= getXpThreshold(user.progression.level)
@@ -345,9 +349,8 @@ const submitRating = async (req, res) => {
       isLevelUp = true
     }
 
-    // Запись статистики для паутинки навыков
     const exAlias = 'live-duel'
-    const fixedDuelScore = 50 // 150 баллов за факт участия
+    const fixedDuelScore = 50
 
     const statIndex = user.stats.exerciseStats.findIndex(
       (ex) => ex.alias === exAlias,
@@ -359,13 +362,12 @@ const submitRating = async (req, res) => {
     } else {
       user.stats.exerciseStats.push({
         alias: exAlias,
-        title: 'Голосовой баттл', // Сменили название под новую концепцию
+        title: 'Голосовой баттл',
         totalPoints: fixedDuelScore,
         completionsCount: 1,
       })
     }
 
-    // Проверка ачивок
     const newAwards = checkAchievements(
       user,
       false,
@@ -384,7 +386,7 @@ const submitRating = async (req, res) => {
           .map((item) => item.date),
       ),
     ]
-    // пушим новость в живую ленту
+
     trackLiveDuel(user._id)
 
     return res.status(200).json({
@@ -412,17 +414,16 @@ const submitRating = async (req, res) => {
       .json({ success: false, message: error.message })
   }
 }
-
-// Контроллер для предварительной проверки ссылки
+// 5. Проверка токена приглашения (с поддержкой возврата в активную комнату)
 const checkInviteToken = async (req, res) => {
   try {
     const { token } = req.params
+    const currentUserId = req.userId?.toString()
 
-    // Ищем активную комнату, которая создана по ссылке и еще ждет игрока
     const room = await LiveDuel.findOne({
       inviteToken: token,
-      status: 'pending',
-    }).populate('userA', 'displayName avatar') // подтянем данные Создателя, чтобы показать Гостю на экране входа
+      status: { $in: ['pending', 'active'] },
+    }).populate('userA', 'displayName avatar')
 
     if (!room) {
       return res.status(404).json({
@@ -432,7 +433,23 @@ const checkInviteToken = async (req, res) => {
       })
     }
 
-    return res.status(200).json({ success: true, room })
+    const isParticipant =
+      currentUserId &&
+      (room.userA?._id?.toString() === currentUserId ||
+        room.userB?.toString() === currentUserId)
+
+    if (room.status === 'active' && !isParticipant) {
+      return res.status(400).json({
+        success: false,
+        message: 'Эта комната уже занята другим оратором.',
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      room,
+      alreadyJoined: Boolean(isParticipant),
+    })
   } catch (error) {
     return res
       .status(500)
@@ -440,7 +457,7 @@ const checkInviteToken = async (req, res) => {
   }
 }
 
-// Контроллер для проверки статуса выставления оценок после завершения дуэли
+// 6. Проверка статуса оценок
 const checkRatingStatus = async (req, res) => {
   try {
     const { roomId } = req.params
@@ -456,7 +473,6 @@ const checkRatingStatus = async (req, res) => {
     let rawYourRating = null
     let rawOpponentRating = null
 
-    // Разделяем оценки в зависимости от того, кто спрашивает
     if (room.userA.toString() === currentUserId.toString()) {
       rawYourRating = room.ratingFromA
       rawOpponentRating = room.ratingFromB
@@ -472,33 +488,31 @@ const checkRatingStatus = async (req, res) => {
         .json({ success: false, message: 'Доступ запрещен' })
     }
 
-    // 🚀 АДАПТАЦИЯ ДЛЯ ФРОНТЕНДА: Преобразуем маркеры пропуска (-1)
-    // в текстовый статус, при этом обычные оценки (1-5) или отсутствие выбора (null) оставляем как есть
     const yourRatingToOpponent =
       rawYourRating === -1 ? 'пропущено' : rawYourRating
     const opponentRatingToYou =
       rawOpponentRating === -1 ? 'пропущено' : rawOpponentRating
 
-    res.json({
+    return res.json({
       success: true,
       data: {
-        yourRatingToOpponent, // Наша оценка оппоненту (число, null или 'пропущено')
-        opponentRatingToYou, // Оценка оппонента нам (число, null или 'пропущено')
+        yourRatingToOpponent,
+        opponentRatingToYou,
       },
     })
   } catch (error) {
     console.error('Ошибка в checkRatingStatus:', error)
-    res
+    return res
       .status(500)
       .json({ success: false, message: 'Ошибка сервера' })
   }
 }
 
+// 7. Статистика дуэлей (учитываем только реальные оценки >= 1)
 const getLiveDuelStats = async (req, res) => {
   try {
     const userId = new mongoose.Types.ObjectId(req.userId)
 
-    // 1. Быстрый агрегационный запрос только для расчета общих цифр и распределения оценок
     const stats = await LiveDuel.aggregate([
       {
         $match: {
@@ -523,24 +537,23 @@ const getLiveDuelStats = async (req, res) => {
           totalRooms: { $sum: 1 },
           ratedRoomsCount: {
             $sum: {
-              $cond: [{ $ne: ['$receivedRating', null] }, 1, 0],
+              $cond: [{ $gte: ['$receivedRating', 1] }, 1, 0],
             },
           },
           averageRating: {
             $avg: {
               $cond: [
-                { $ne: ['$receivedRating', null] },
+                { $gte: ['$receivedRating', 1] },
                 '$receivedRating',
                 '$$REMOVE',
               ],
             },
           },
-          allRatings: { $push: '$receivedRating' }, // Собираем только массив оценок (числа)
+          allRatings: { $push: '$receivedRating' },
         },
       },
     ])
 
-    // Если у пользователя вообще еще нет завершенных комнат
     if (stats.length === 0) {
       return res.status(200).json({
         success: true,
@@ -556,27 +569,23 @@ const getLiveDuelStats = async (req, res) => {
 
     const data = stats[0]
 
-    // 2. Считаем распределение оценок по звездам (1-5)
     const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
     data.allRatings.forEach((r) => {
       if (r >= 1 && r <= 5) distribution[r]++
     })
 
-    // Процент комнат, где пользователю оставили отзыв
     const feedbackRate =
       data.totalRooms > 0
         ? Math.round((data.ratedRoomsCount / data.totalRooms) * 100)
         : 0
 
-    // 3. ОТДЕЛЬНЫЙ ОПТИМИЗИРОВАННЫЙ ЗАПРОС: Достаем строго 1 самую свежую дуэль
     const lastRoom = await LiveDuel.findOne({
       status: 'completed',
       $or: [{ userA: userId }, { userB: userId }],
     })
-      .sort({ createdAt: -1 }) // Сортируем на уровне индекса базы данных (очень быстро)
+      .sort({ createdAt: -1 })
       .limit(1)
 
-    // Формируем массив истории из одного элемента в том формате, который ожидал ваш фронтенд
     const history = []
     if (lastRoom) {
       const isUserA = lastRoom.userA.toString() === userId.toString()
@@ -610,12 +619,12 @@ const getLiveDuelStats = async (req, res) => {
   }
 }
 
+// 8. Загрузка аудио-трека
 const uploadAudioTrack = async (req, res) => {
   try {
     const { roomId } = req.body
     const userId = req.userId
 
-    // 1. Проверяем, пропустил ли мидлвар Мультера файл
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -624,17 +633,15 @@ const uploadAudioTrack = async (req, res) => {
       })
     }
 
-    // 2. Ищем комнату в базе данных
     const room = await LiveDuel.findById(roomId)
     if (!room) {
-      removeFileOnError(req.file.path) // Атомарная зачистка при отсутствии сущности
+      removeFileOnError(req.file.path)
       return res.status(404).json({
         success: false,
         message: 'Комната не найдена.',
       })
     }
 
-    // 3. Валидация фазы поединка
     if (room.status !== 'active') {
       removeFileOnError(req.file.path)
       return res.status(400).json({
@@ -644,7 +651,6 @@ const uploadAudioTrack = async (req, res) => {
       })
     }
 
-    // 4. Проверка прав доступа участников
     const isUserA = room.userA?.toString() === userId.toString()
     const isUserB = room.userB?.toString() === userId.toString()
 
@@ -657,10 +663,8 @@ const uploadAudioTrack = async (req, res) => {
       })
     }
 
-    // 5. Контроль очередности ходов на базе четности массива audioTracks
     const tracksCount = room.audioTracks ? room.audioTracks.length : 0
 
-    // Если треков четное количество (0, 2, 4...) — должен ходить Игрок А
     if (tracksCount % 2 === 0 && !isUserA) {
       removeFileOnError(req.file.path)
       return res.status(400).json({
@@ -669,7 +673,6 @@ const uploadAudioTrack = async (req, res) => {
       })
     }
 
-    // Если треков нечетное количество (1, 3, 5...) — должен ходить Игрок Б
     if (tracksCount % 2 !== 0 && !isUserB) {
       removeFileOnError(req.file.path)
       return res.status(400).json({
@@ -678,12 +681,8 @@ const uploadAudioTrack = async (req, res) => {
       })
     }
 
-    // 6. Формируем fileUrl. Мультер при diskStorage сохраняет локальный путь в req.file.path
-    // Пример: "src/uploads/audio/1726000000000-random-voice.webm"
     const fileUrl = `audio/${req.file.filename}`
-    console.log(fileUrl)
 
-    // 7. Пушим трек в массив документов комнаты
     room.audioTracks.push({
       sender: userId,
       fileUrl: fileUrl,
@@ -698,7 +697,6 @@ const uploadAudioTrack = async (req, res) => {
       audioTracks: room.audioTracks,
     })
   } catch (error) {
-    // В случае непредвиденного падения базы или сервера удаляем только что загруженный файл
     if (req.file && req.file.path) {
       removeFileOnError(req.file.path)
     }
@@ -714,8 +712,8 @@ export {
   joinRoom,
   checkRoomStatus,
   submitRating,
-  uploadAudioTrack,
   checkInviteToken,
   checkRatingStatus,
   getLiveDuelStats,
+  uploadAudioTrack,
 }

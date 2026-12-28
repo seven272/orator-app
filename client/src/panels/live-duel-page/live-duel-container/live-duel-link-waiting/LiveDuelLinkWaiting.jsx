@@ -23,7 +23,7 @@ const LiveDuelLinkWaiting = () => {
   const navigate = useNavigate()
   const { isVkEnvironment } = usePlatformEnvironment()
   const { currentRoom } = useSelector((state) => state.liveDuel)
-  const [timerSeconds, setTimerSeconds] = useState(60)
+  const [timerSeconds, setTimerSeconds] = useState(120)
   const [isLongWaiting, setIsLongWaiting] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
 
@@ -35,10 +35,8 @@ const LiveDuelLinkWaiting = () => {
     if (!currentRoom?.inviteToken) return ''
 
     if (isVkEnvironment) {
-      // Ссылка для открытия строго внутри экосистемы ВКонтакте
       return `https://vk.ru/app54762318/#/live-duel/join/${currentRoom.inviteToken}`
     } else {
-      // Ссылка для обычного веб-сайта (локального или продакшн домена)
       return `${window.location.origin}/#/live-duel/join/${currentRoom.inviteToken}`
     }
   }, [currentRoom?.inviteToken, isVkEnvironment])
@@ -46,7 +44,6 @@ const LiveDuelLinkWaiting = () => {
   useEffect(() => {
     if (!roomId) return
 
-    // 1. Обратный отсчет до вывода поддерживающего сообщения
     countdownRef.current = setInterval(() => {
       setTimerSeconds((prev) => {
         if (prev <= 1) {
@@ -58,13 +55,11 @@ const LiveDuelLinkWaiting = () => {
       })
     }, 1000)
 
-    // 2. Бесконечный живой пуллинг статуса комнаты
     pollingRef.current = setInterval(() => {
       dispatch(fetchCheckRoomStatus({ roomId }))
         .unwrap()
         .then((res) => {
           if (res.room?.status === 'active') {
-            console.log('=== ПУЛЛИНГ: Друг подключился! ===')
             clearInterval(countdownRef.current)
             clearInterval(pollingRef.current)
             dispatch(setSearchStatus('active'))
@@ -81,7 +76,6 @@ const LiveDuelLinkWaiting = () => {
     }
   }, [roomId, dispatch])
 
-  // --- МЕТОД 1: Нативный шеринг внутри ВКонтакте ---
   const handleVkShare = () => {
     if (!inviteUrl) return
 
@@ -89,9 +83,6 @@ const LiveDuelLinkWaiting = () => {
       vkBridge
         .send('VKWebAppShare', {
           link: inviteUrl,
-        })
-        .then((data) => {
-          console.log('Пользователь успешно поделился ссылкой:', data)
         })
         .catch((error) => {
           console.error('Ошибка при нативном шеринге VK:', error)
@@ -101,7 +92,6 @@ const LiveDuelLinkWaiting = () => {
     }
   }
 
-  // --- МЕТОД 2: Классическое копирование в буфер обмена ---
   const handleCopyLink = () => {
     if (!inviteUrl) return
     navigator.clipboard.writeText(inviteUrl)
@@ -135,7 +125,6 @@ const LiveDuelLinkWaiting = () => {
         </div>
       ) : (
         <div className={styles.long_wait_box}>
-          {/* 🛠️ Изменено: Терминология обновлена под формат баттлов */}
           <p className={styles.long_wait_text}>
             Ваш оппонент задерживается. Вы можете отправить прямую
             ссылку повторно или подождать еще немного — комната
@@ -150,7 +139,6 @@ const LiveDuelLinkWaiting = () => {
           : 'Отправьте приглашение собеседнику скопировав ссылку на дуэль.'}
       </p>
 
-      {/* Блок премиальных кнопок отправки / копирования */}
       <div className={styles.invite_actions_layout}>
         {isVkEnvironment && (
           <button

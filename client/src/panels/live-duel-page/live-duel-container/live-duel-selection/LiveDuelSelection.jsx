@@ -6,6 +6,7 @@ import {
   fetchCreateLiveRoom,
   fetchJoinLiveRoom,
 } from '../../../../redux/slices/liveDuelSlice'
+import duelIllustration from '../../../../assets/images/design/duel_bird.jpg'
 import styles from './LiveDuelSelection.module.css'
 
 const LiveDuelSelection = () => {
@@ -16,10 +17,10 @@ const LiveDuelSelection = () => {
     dispatch(fetchJoinLiveRoom({}))
       .unwrap()
       .then((res) => {
-        if (res.room) {
-          console.log('Успешно подключились к существующей комнате:', res.room._id)
-        } else {
-          dispatch(fetchCreateLiveRoom({ creationType: 'quick_search' }))
+        if (!res.room) {
+          dispatch(
+            fetchCreateLiveRoom({ creationType: 'quick_search' }),
+          )
         }
       })
       .catch((err) => {
@@ -36,17 +37,16 @@ const LiveDuelSelection = () => {
       <h1 className={styles.main_title}>
         Голосовые Баттлы <LuSwords className={styles.vk_icon} />
       </h1>
-      
+
       <p className={styles.main_description}>
         Парные поединки по ораторскому искусству с живыми людьми.
-        Бросайте вызов оппонентам в удобном формате аудиосообщений, 
-        защищайте свои убеждения и прокачивайте харизму не выходя из чата.
+        Бросайте вызов оппонентам в формате аудиосообщений, защищайте
+        свои убеждения и прокачивайте харизму.
       </p>
 
       {error && <div className={styles.error_banner}>{error}</div>}
 
       <div className={styles.menu_list}>
-        {/* Кнопка быстрого поиска */}
         <button
           className={styles.menu_button_primary}
           onClick={handleQuickSearch}
@@ -60,12 +60,12 @@ const LiveDuelSelection = () => {
               {loading ? 'Инициализация...' : 'Быстро найти пару'}
             </span>
             <span className={styles.btn_description}>
-              Поединок со случайным пользователем, который тоже в поиске партнера прямо сейчас.
+              Поединок со случайным пользователем, который тоже в
+              поиске партнера прямо сейчас.
             </span>
           </div>
         </button>
 
-        {/* Кнопка создания инвайта */}
         <button
           className={styles.menu_button_secondary}
           onClick={handleDirectLink}
@@ -75,16 +75,27 @@ const LiveDuelSelection = () => {
             <FiLink className={styles.btn_icon} />
           </div>
           <div className={styles.btn_content}>
-            <span className={styles.btn_title}>Создать ссылку-приглашение</span>
+            <span className={styles.btn_title}>
+              Создать ссылку-приглашение
+            </span>
             <span className={styles.btn_description}>
-              Отправьте вызов другу или знакомому. Для участия нужно иметь аккаунт оратора.
+              Отправьте вызов другу или знакомому. Для участия нужно
+              иметь аккаунт оратора.
             </span>
           </div>
         </button>
+      </div>
+
+      {/* Иллюстрация внизу экрана, заполняющая пустое пространство */}
+      <div className={styles.illustration_wrapper}>
+        <img
+          src={duelIllustration}
+          alt="Голосовые баттлы Говорикс"
+          className={styles.duel_illustration}
+        />
       </div>
     </div>
   )
 }
 
 export default LiveDuelSelection
-

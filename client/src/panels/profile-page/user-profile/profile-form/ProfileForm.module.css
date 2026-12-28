@@ -142,3 +142,16 @@
   background-color: var(--color-primary);
   color: var(--font-color-light);
 }
+
+
+.input_error {
+  border-color: #ff4d4f !important;
+}
+
+.error_text {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: #ff4d4f;
+}

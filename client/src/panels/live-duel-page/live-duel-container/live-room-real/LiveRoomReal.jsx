@@ -11,7 +11,9 @@ import styles from './LiveRoomReal.module.css'
 
 const LiveRoomReal = () => {
   const dispatch = useDispatch()
-  const { currentRoom } = useSelector((state) => state.liveDuel)
+  const { currentRoom, isOpponentOffline } = useSelector(
+    (state) => state.liveDuel,
+  )
   const currentUserId = useSelector(
     (state) => state.profile?.user?._id || state.auth?.user?._id,
   )
@@ -25,7 +27,6 @@ const LiveRoomReal = () => {
   const audioTracks = currentRoom?.audioTracks || []
   const tracksCount = audioTracks.length
 
-  // Вычисляем раунд на лету
   const currentRound =
     tracksCount >= 4
       ? 'feedback'
@@ -33,22 +34,18 @@ const LiveRoomReal = () => {
         ? 'speakerA'
         : 'speakerB'
 
-  // Сравниваем ID внутри объектов, так как с бэкенда прилетает populate!
   const userAId = currentRoom?.userA?._id || currentRoom?.userA
-  const userBId = currentRoom?.userB?._id || currentRoom?.userB
-
   const isSpeakerA = userAId?.toString() === currentUserId?.toString()
 
-  // Железобетонная проверка очередности ходов
   const isMyTurn =
     currentRound !== 'feedback' &&
-    ((tracksCount % 2 === 0 && isSpeakerA) || // Если четно (0, 2) — ход Спикера А
-      (tracksCount % 2 !== 0 && !isSpeakerA)) // Если нечетно (1, 3) — ход Спикера Б
+    ((tracksCount % 2 === 0 && isSpeakerA) ||
+      (tracksCount % 2 !== 0 && !isSpeakerA))
 
   const mySide = isSpeakerA
     ? currentRoom?.topic?.sideA
     : currentRoom?.topic?.sideB
-  // Интервальный пуллинг обновлений (каждые 3 сек)
+
   useEffect(() => {
     if (!roomId || currentRound === 'feedback') return
     pollingRef.current = setInterval(() => {
@@ -62,6 +59,7 @@ const LiveRoomReal = () => {
             clearInterval(pollingRef.current)
           }
         })
+        .catch(() => {})
     }, 3000)
     return () => clearInterval(pollingRef.current)
   }, [roomId, currentRound, dispatch])
@@ -72,7 +70,6 @@ const LiveRoomReal = () => {
       setPlayingTrackUrl(null)
     } else {
       setPlayingTrackUrl(fileUrl)
-      // Железобетонная минималистичная склейка путей статики
       const isLocal =
         window.location.hostname === 'localhost' ||
         window.location.hostname === '127.0.0.1'
@@ -93,7 +90,6 @@ const LiveRoomReal = () => {
       />
       <LiveRoomTopic topic={currentRoom?.topic} mySide={mySide} />
 
-      {/* Лента сообщений чата */}
       <LiveRoomChatTimeline
         audioTracks={audioTracks}
         currentUserId={currentUserId}
@@ -101,10 +97,16 @@ const LiveRoomReal = () => {
         onPlayTrack={handlePlayTrack}
       />
 
-      {/* Панель действий */}
       <div className={styles.action_zone_wrapper}>
         {currentRound !== 'feedback' ? (
-          isMyTurn ? (
+          isOpponentOffline ? (
+            <div className={styles.opponent_turn_waiting_box}>
+              <p className={styles.waiting_text}>
+                ⚠️ Оппонент отключился или потерял связь. Ожидаем
+                возвращения в дуэль...
+              </p>
+            </div>
+          ) : isMyTurn ? (
             <LiveRoomAudioRecorder
               roomId={roomId}
               onUploadSuccess={() =>

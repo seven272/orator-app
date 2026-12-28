@@ -4,7 +4,7 @@ import { message } from 'antd'
 
 // --- АСИНХРОННЫЕ ЭКШЕНЫ (THUNKS) ---
 
-// 🚀 НОВЫЙ ЭКШЕН: Отправка аудиосообщения (FormData: roomId + audio)
+// Отправка аудиосообщения (FormData: roomId + audio)
 export const fetchSendAudioTrack = createAsyncThunk(
   'liveDuel/fetchSendAudioTrack',
   async (formData, { rejectWithValue }) => {
@@ -16,7 +16,7 @@ export const fetchSendAudioTrack = createAsyncThunk(
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )
-      return res.data // Придет { success: true, audioTracks: [...] }
+      return res.data
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message ||
@@ -26,7 +26,7 @@ export const fetchSendAudioTrack = createAsyncThunk(
   },
 )
 
-// Создание комнаты (Только моментальный поиск или прямая ссылка)
+// Создание комнаты (моментальный поиск или прямая ссылка)
 export const fetchCreateLiveRoom = createAsyncThunk(
   'liveDuel/fetchCreateLiveRoom',
   async (roomPayload, { rejectWithValue }) => {
@@ -147,7 +147,7 @@ export const fetchLiveDuelStats = createAsyncThunk(
       const res = await axiosInstance.get(
         '/live-duel/dashboard-stats',
       )
-      return res.data.data // Возвращаем вложенную структуру данных строго по вашему коду
+      return res.data.data
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message ||
@@ -156,12 +156,12 @@ export const fetchLiveDuelStats = createAsyncThunk(
     }
   },
 )
-
 // --- СЛАЙС ---
 
 const initialState = {
   currentRoom: null,
   searchStatus: 'idle', // 'idle' | 'searching' | 'link_waiting' | 'active' | 'failed'
+  isOpponentOffline: false,
   opponentRating: null,
   isRatingSubmitted: false,
   loading: false,
@@ -184,6 +184,7 @@ const liveDuelSlice = createSlice({
     resetLiveDuelState: (state) => {
       state.currentRoom = null
       state.searchStatus = 'idle'
+      state.isOpponentOffline = false
       state.opponentRating = null
       state.isRatingSubmitted = false
       state.loading = false
@@ -212,6 +213,7 @@ const liveDuelSlice = createSlice({
       .addCase(fetchCreateLiveRoom.fulfilled, (state, action) => {
         state.loading = false
         state.currentRoom = action.payload.room
+        state.isOpponentOffline = false
 
         const creationType = action.payload.room?.creationType
         if (creationType === 'quick_search') {
@@ -222,17 +224,19 @@ const liveDuelSlice = createSlice({
       })
       .addCase(fetchCreateLiveRoom.rejected, (state, action) => {
         state.loading = false
-        state.error = action.payload.error
+        const msg =
+          typeof action.payload === 'string'
+            ? action.payload
+            : action.payload?.message ||
+              action.payload?.error ||
+              'Не удалось создать комнату'
+        state.error = msg
         state.searchStatus = 'failed'
         if (
           action.payload?.isLimitReached &&
-          action.payload.message.includes('лимит')
+          msg.includes('лимит')
         ) {
-          message.warning(
-            action.payload.message ||
-              'Суточный лимит Живых дуэлей исчерпан. Оформите premium статус, чтобы снять ограничения.',
-            5,
-          )
+          message.warning(msg, 5)
         }
       })
 
@@ -244,9 +248,14 @@ const liveDuelSlice = createSlice({
       .addCase(fetchJoinLiveRoom.fulfilled, (state, action) => {
         state.loading = false
         state.currentRoom = action.payload.room
+        state.isOpponentOffline = false
 
         if (action.payload.room) {
-          state.searchStatus = 'active'
+          state.searchStatus =
+            action.payload.room.status === 'pending' &&
+            action.payload.room.creationType === 'direct_link'
+              ? 'link_waiting'
+              : 'active'
         } else {
           state.searchStatus = 'searching'
         }
@@ -254,16 +263,18 @@ const liveDuelSlice = createSlice({
       .addCase(fetchJoinLiveRoom.rejected, (state, action) => {
         state.loading = false
         state.searchStatus = 'failed'
-        state.error = action.payload.error
+        const msg =
+          typeof action.payload === 'string'
+            ? action.payload
+            : action.payload?.message ||
+              action.payload?.error ||
+              'Не удалось подключиться к комнате'
+        state.error = msg
         if (
           action.payload?.isLimitReached &&
-          action.payload?.message.includes('лимит')
+          msg.includes('лимит')
         ) {
-          message.warning(
-            action.payload.message ||
-              'Суточный лимит Живых дуэлей исчерпан. Оформите premium статус, чтобы снять ограничения.',
-            5,
-          )
+          message.warning(msg, 5)
         }
       })
 
@@ -272,6 +283,9 @@ const liveDuelSlice = createSlice({
         const incomingRoom = action.payload?.room
         if (incomingRoom) {
           state.currentRoom = incomingRoom
+          state.isOpponentOffline = Boolean(
+            action.payload?.isOpponentOffline,
+          )
           if (incomingRoom.status === 'active') {
             state.searchStatus = 'active'
           }

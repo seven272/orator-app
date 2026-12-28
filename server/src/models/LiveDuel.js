@@ -8,7 +8,7 @@ const liveDuelSchema = new mongoose.Schema({
     required: true,
     index: true,
   },
-  // Второй участник: реальный ObjectId, либо null (пока ищем), либо специальный ID для ИИ
+  // Второй участник: реальный ObjectId, либо null (пока ищем)
   userB: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -18,17 +18,17 @@ const liveDuelSchema = new mongoose.Schema({
   // Тип создания комнаты
   creationType: {
     type: String,
-    enum: ['quick_search', 'direct_link'], // Значения enum оставляем как в БД
+    enum: ['quick_search', 'direct_link'],
     required: true,
   },
   // Выбранная тема дискуссии
   topic: {
     title: { type: String, required: true },
-    sideA: { type: String, required: true }, // Позиция Первого
-    sideB: { type: String, required: true }, // Позиция Второго
+    sideA: { type: String, required: true },
+    sideB: { type: String, required: true },
   },
   // Специфические поля для разных механик
-  inviteToken: { type: String, unique: true, sparse: true }, // Для Механики 4 (ссылка)
+  inviteToken: { type: String, unique: true, sparse: true },
   audioTracks: [
     {
       sender: {
@@ -43,19 +43,22 @@ const liveDuelSchema = new mongoose.Schema({
 
   ratingFromA: {
     type: Number,
-    min: 1,
+    min: -1,
     max: 5,
-    default: null, // Игрок А еще не оценил Игрока Б
+    default: null,
   },
   ratingFromB: {
     type: Number,
-    min: 1,
+    min: -1,
     max: 5,
-    default: null, // Игрок Б еще не оценил Игрока А
+    default: null,
   },
 
   pointsEarnedA: { type: Number, default: 0 },
   pointsEarnedB: { type: Number, default: 0 },
+
+  lastSeenA: { type: Date, default: Date.now },
+  lastSeenB: { type: Date, default: Date.now },
 
   status: {
     type: String,

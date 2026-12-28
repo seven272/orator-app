@@ -77,7 +77,7 @@ const ALL_ACHIEVEMENTS = [
 
   {
     code: 'thought_guru',
-    title: 'Гуру Мысли',
+    title: 'Гуру мысли',
     icon: Icon10,
     descr:
       'Эксклюзивное достижение, приобретенное в магазине за жетоны оратора.',
