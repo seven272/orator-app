@@ -56,6 +56,9 @@
 }
 
 .badge_item_clickable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: var(--font-s);
   background-color: var(--color-bg);
   color: var(--color-black);
@@ -76,6 +79,37 @@
 
 .badge_item_clickable:active {
   transform: scale(0.96);
+}
+
+.modal_title_wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon_theory {
+  color: #2688eb;
+  flex-shrink: 0;
+}
+
+.icon_test {
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.icon_ai {
+  color: #6366f1;
+  flex-shrink: 0;
+}
+
+.icon_irl {
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+.icon_exam {
+  color: #f59e0b;
+  flex-shrink: 0;
 }
 
 /* 📱 Мобильная оптимизация для плотных плашек */

@@ -42,6 +42,8 @@
   display: flex;
   align-items: center;
   height: 30px;
+  width: 100%;
+  min-width: 0;
 }
 
 .rank_cell {
@@ -49,6 +51,7 @@
   font-weight: 700;
   color: var(--color-text-dark);
   min-width: 36px;
+  flex-shrink: 0;
 }
 
 .player_name {
@@ -56,11 +59,15 @@
   color: var(--color-text-dark);
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 /* Динамический заполнитель точками */
 .dot_filler {
   flex: 1;
+  min-width: 12px;
   border-bottom: 2px dotted var(--color-secondary);
   height: 14px;
   margin: 0 8px;
@@ -72,7 +79,9 @@
   font-weight: 700;
   color: var(--color-text-dark);
   white-space: nowrap;
+  flex-shrink: 0;
 }
+
 
 .dashed_divider {
   border-top: 1px dashed var(--color-secondary);
@@ -90,7 +99,9 @@
   padding: 0 6px;
   border-radius: 10px;
   font-weight: 600;
+  min-width: 0;
 }
+
 
 .user_row .player_name {
   font-weight: 600;

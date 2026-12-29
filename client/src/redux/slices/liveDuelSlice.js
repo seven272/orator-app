@@ -167,7 +167,7 @@ const initialState = {
   loading: false,
   error: null,
   duelStats: {
-    averageRating: 5.0,
+    averageRating: null,
     totalRooms: 0,
     feedbackRate: 0,
     distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },

@@ -9,6 +9,8 @@ import {
   FaTimes,
   FaCrown,
 } from 'react-icons/fa'
+import { FaTrophy, FaBolt, FaCoins } from 'react-icons/fa6'
+
 import { IoMdCheckmarkCircle } from 'react-icons/io'
 
 import { usePlatformEnvironment } from '../../../hooks/usePlatformEnvironment'
@@ -178,7 +180,8 @@ const ViralBonusModal = () => {
           <>
             <div className={styles.modal_header}>
               <h3 className={styles.modal_title}>
-                🏆 Ораторские бусты
+                <FaTrophy className={styles.title_trophy_icon} />
+                Ораторские бусты
               </h3>
               <p className={styles.modal_subtitle}>
                 Выполняй задания от Govorix и забирай ораторские
@@ -187,13 +190,22 @@ const ViralBonusModal = () => {
 
               <div className={styles.reward_badge_combo}>
                 <div className={styles.reward_item}>
-                  <span>+5 ⚡</span> Энергия
+                  <span>
+                    +5 <FaBolt className={styles.icon_energy} />
+                  </span>
+                  Энергия
                 </div>
                 <div className={styles.reward_item}>
-                  <span>+100 🏆</span> Опыт
+                  <span>
+                    +100 <FaTrophy className={styles.icon_xp} />
+                  </span>
+                  Опыт
                 </div>
                 <div className={styles.reward_item}>
-                  <span>+10 🪙</span> Жетоны
+                  <span>
+                    +10 <FaCoins className={styles.icon_coins} />
+                  </span>
+                  Жетоны
                 </div>
               </div>
             </div>

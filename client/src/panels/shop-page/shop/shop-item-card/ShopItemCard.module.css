@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  background-color: var(--color-white);
+  background-color: var(--color-white); 
   border-radius: 18px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
   border: 1px solid var(--color-bg-light);
@@ -62,7 +62,9 @@
   cursor: pointer;
   transition: opacity 0.2s, background-color 0.2s;
   min-width: 90px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
@@ -71,6 +73,20 @@
   color: var(--color-blue-dark);
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.coinIcon {
+  color: #fde047;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.priceContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 📱 МОБИЛЬНАЯ АДАПТАЦИЯ (Для экранов меньше 576px) */

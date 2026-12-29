@@ -12,19 +12,18 @@ const MiniLeaderboard = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
-  // Берем данные из leaderboardSlice так же, как в основном компоненте Leaderboard
   const { globalList, globalCurrentUser, status } = useSelector(
     (state) => state.leaderboard,
   )
-  // Легкий фоллбек на авторизованного пользователя
   const authUser = useSelector((state) => state.auth.user)
   const [brokenAvatar, setBrokenAvatar] = useState(false)
 
+  // Загружаем рейтинг строго один раз при начальном статусе 'idle'
   useEffect(() => {
-    if (!globalList || globalList.length === 0) {
+    if (status === 'idle') {
       dispatch(fetchLeaderboard('global'))
     }
-  }, [dispatch, globalList])
+  }, [dispatch, status])
 
   const currentUser = globalCurrentUser || authUser
 
@@ -54,6 +53,9 @@ const MiniLeaderboard = () => {
       ? medals[currentUser.rank]
       : userRank
 
+  const isEmptyState =
+    !currentUser && (!globalList || globalList.length === 0)
+
   return (
     <div className={styles.leaderboard_wrapper}>
       {/* Шапка блока */}
@@ -68,9 +70,22 @@ const MiniLeaderboard = () => {
         <div className={styles.inner_loading}>
           Загрузка вашей позиции...
         </div>
+      ) : status === 'failed' ? (
+        <div className={styles.inner_loading}>
+          Не удалось загрузить рейтинг
+        </div>
+      ) : isEmptyState ? (
+        <div className={styles.inner_loading}>
+          Рейтинг пока пуст. Войдите в аккаунт и выполните первое
+          задание, чтобы занять место в таблице лидеров!
+        </div>
+      ) : !currentUser ? (
+        <div className={styles.inner_loading}>
+          Войдите в аккаунт, чтобы отслеживать свою позицию в общем
+          рейтинге.
+        </div>
       ) : (
         <div className={styles.leaderboard_mini_list}>
-          {/* Отображаем строго одну карточку текущего пользователя */}
           <div
             className={`
               ${styles.leaderboard_row} 

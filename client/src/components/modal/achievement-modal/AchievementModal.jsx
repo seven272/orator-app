@@ -11,15 +11,13 @@ const AchievementModal = () => {
     (state) => state.profile.lastAwarded,
   )
 
-  // Локальный стейт для создания задержки появления
   const [showModal, setShowModal] = useState(false)
 
   useEffect(() => {
-    // Если объект ачивки появился в Redux и у него есть код
     if (lastAwarded && lastAwarded.code) {
       const timer = setTimeout(() => {
         setShowModal(true)
-      }, 1500) // ⏳ Задержка 1.5 секунды. Измените на 2000, если нужно еще медленнее
+      }, 1500)
 
       return () => clearTimeout(timer)
     } else {
@@ -27,10 +25,36 @@ const AchievementModal = () => {
     }
   }, [lastAwarded])
 
-  // Если в Redux ничего нет ИЛИ время таймера еще не вышло — окно скрыто
-  if (!lastAwarded || !lastAwarded.code || !showModal) return null
+  const isVisible = Boolean(
+    lastAwarded && lastAwarded.code && showModal,
+  )
 
-  // Работаем с lastAwarded напрямую как с объектом
+  // Блокируем скролл страницы, пока открыта модалка достижения
+  useEffect(() => {
+    if (!isVisible) return
+
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
+
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+
+    const handleKeyDown = (evt) => {
+      if (evt.key === 'Escape') {
+        dispatch(clearLastAwarded())
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow || ''
+      document.documentElement.style.overflow = prevHtmlOverflow || ''
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isVisible, dispatch])
+
+  if (!isVisible) return null
+
   const findedAch = ALL_ACHIEVEMENTS.find(
     (el) => el.code === lastAwarded.code,
   )

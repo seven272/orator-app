@@ -54,17 +54,28 @@
 }
 
 /* Шапка модалки */
+/* Шапка модалки */
 .modal_header {
   text-align: center;
   margin-bottom: 20px;
 }
 
 .modal_title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-family: 'Onest', 'Inter', sans-serif;
   font-size: 20px;
   font-weight: 800;
   color: #1e293b;
   margin: 0 0 6px 0;
+}
+
+.title_trophy_icon {
+  color: #f59e0b;
+  font-size: 19px;
+  flex-shrink: 0;
 }
 
 .modal_subtitle {
@@ -91,16 +102,36 @@
   color: #475569;
   display: flex;
   flex-direction: column;
-  row-gap: 2px;
+  row-gap: 3px;
   align-items: center;
   flex: 1;
 }
 
 .reward_item span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   font-size: 13px;
   font-weight: 800;
   color: #2688eb; /* Фирменный синий */
 }
+
+.icon_energy {
+  color: #eab308;
+  font-size: 12px;
+}
+
+.icon_xp {
+  color: #f59e0b;
+  font-size: 12px;
+}
+
+.icon_coins {
+  color: #d97706;
+  font-size: 12px;
+}
+
 
 /* Список квестов */
 .tasks_list_wrap {

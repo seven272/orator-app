@@ -1,18 +1,22 @@
 import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
+import { FiAlertTriangle, FiRefreshCw, FiHome } from 'react-icons/fi'
 import { fetchProfileData } from '../../redux/slices/profileSlice'
 import { fetchLiveDuelStats } from '../../redux/slices/liveDuelSlice'
 import { fetchGetArchiveCourses } from '../../redux/slices/courseSlice'
 
 import Dashboard from './dashboard/Dashboard'
-import DashboardGuestStub from './dashboard-guest-stub/DashboardGuestStub' // Импортируем заглушку
-import styles from './DashboardPage.module.css' // Предполагается наличие файла стилей лоадера
+import DashboardGuestStub from './dashboard-guest-stub/DashboardGuestStub'
+import styles from './DashboardPage.module.css'
 
 const DashboardPage = () => {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
 
-  // 🔐 Забираем данные авторизации из authSlice
-  const { user: authUser, isLoading: authLoading } = useSelector((state) => state.auth)
+  const { user: authUser, isLoading: authLoading } = useSelector(
+    (state) => state.auth,
+  )
 
   const {
     user,
@@ -35,7 +39,6 @@ const DashboardPage = () => {
   const { archives } = useSelector((state) => state.course)
 
   useEffect(() => {
-    // Делаем запросы только если пользователь авторизован
     if (authUser) {
       dispatch(fetchProfileData())
       dispatch(fetchLiveDuelStats())
@@ -43,7 +46,14 @@ const DashboardPage = () => {
     }
   }, [dispatch, authUser])
 
-  // 1. Кастомный аккуратный лоадер во время проверки сессии или загрузки данных
+  const handleRetry = () => {
+    if (authUser) {
+      dispatch(fetchProfileData())
+      dispatch(fetchLiveDuelStats())
+      dispatch(fetchGetArchiveCourses())
+    }
+  }
+
   if (authLoading || (authUser && (profileLoading || duelLoading))) {
     return (
       <div className={styles.page_loader}>
@@ -53,20 +63,50 @@ const DashboardPage = () => {
     )
   }
 
-  // 2. 🚨 ПРОВЕРКА НА ГОСТЯ: Если сессия проверена и юзера нет — отдаем заглушку
   if (!authUser) {
     return <DashboardGuestStub />
   }
 
-  // 3. Кастомный вынос ошибок без использования antd
   const currentError = profileError || duelError
   if (currentError) {
+    const errorMessage =
+      typeof currentError === 'string'
+        ? currentError
+        : currentError?.message || 'Временный сбой соединения с сервером'
+
     return (
       <div className={styles.page_error_wrapper}>
         <div className={styles.error_card}>
-          <span className={styles.error_icon}>⚠️</span>
-          <h3>Не удалось загрузить статистику</h3>
-          <p>{currentError}</p>
+          <div className={styles.error_icon_badge}>
+            <FiAlertTriangle className={styles.error_icon} />
+          </div>
+          <h3 className={styles.error_title}>
+            Не удалось загрузить статистику
+          </h3>
+          <p className={styles.error_details}>{errorMessage}</p>
+          <p className={styles.error_hint}>
+            Попробуйте обновить данные или перейдите на главную
+            страницу, чтобы продолжить тренировки.
+          </p>
+
+          <div className={styles.error_actions}>
+            <button
+              type="button"
+              className={styles.retry_btn}
+              onClick={handleRetry}
+            >
+              <FiRefreshCw size={15} />
+              <span>Повторить</span>
+            </button>
+            <button
+              type="button"
+              className={styles.home_btn}
+              onClick={() => navigate('/')}
+            >
+              <FiHome size={15} />
+              <span>На главную</span>
+            </button>
+          </div>
         </div>
       </div>
     )

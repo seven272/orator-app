@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 
 const useSpeech = (lang = 'ru-RU') => {
   const [transcript, setTranscript] = useState('')
-  const [isListening, setIsListening] = useState(false) // Возвращаем состояние
+  const [isListening, setIsListening] = useState(false)
   const recognitionRef = useRef(null)
   const isManuallyStopped = useRef(true)
 
@@ -19,23 +19,38 @@ const useSpeech = (lang = 'ru-RU') => {
     recognition.interimResults = true
     recognition.lang = lang
 
-    recognition.onstart = () => setIsListening(true)
+    recognition.onstart = () => {
+      if (!isManuallyStopped.current) {
+        setIsListening(true)
+      }
+    }
+
     recognition.onend = () => {
-      setIsListening(false)
-      // Авто-перезапуск, если прослушивание не было прервано намеренно
+      // Если запись не остановлена вручную — перезапускаем тихо, без мигания isListening
       if (!isManuallyStopped.current) {
         try {
           recognition.start()
         } catch (err) {
-          console.log(err)
+          setIsListening(false)
         }
+      } else {
+        setIsListening(false)
+      }
+    }
+
+    recognition.onerror = (event) => {
+      if (
+        event.error === 'not-allowed' ||
+        event.error === 'service-not-allowed'
+      ) {
+        isManuallyStopped.current = true
+        setIsListening(false)
       }
     }
 
     recognition.onresult = (event) => {
       let text = ''
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        // ВАЖНО: [0] после [i] — это доступ к самому первому (лучшему) варианту распознавания
+      for (let i = 0; i < event.results.length; i++) {
         text += event.results[i][0].transcript
       }
       setTranscript(text)
@@ -45,26 +60,33 @@ const useSpeech = (lang = 'ru-RU') => {
 
     return () => {
       isManuallyStopped.current = true
-      recognition.stop()
+      try {
+        recognition.stop()
+      } catch {
+         // Игнорируем, если распознавание уже запущено
+      }
     }
   }, [lang])
 
   const startListening = useCallback(() => {
     setTranscript('')
     isManuallyStopped.current = false
+    setIsListening(true)
     try {
       recognitionRef.current?.start()
-    } catch (e) {
-      console.warn(
-        'Попытка запуска уже активного или неинициализированного API',
-      )
+    } catch {
+      // Игнорируем, если распознавание уже запущено
     }
   }, [])
 
   const stopListening = useCallback(() => {
     isManuallyStopped.current = true
-    recognitionRef.current?.stop()
     setIsListening(false)
+    try {
+      recognitionRef.current?.stop()
+    } catch {
+      // Игнорируем, если распознавание уже запущено
+    }
   }, [])
 
   const resetTranscript = useCallback(() => {
@@ -72,11 +94,11 @@ const useSpeech = (lang = 'ru-RU') => {
   }, [])
 
   return {
-    transcript, // Текущий распознанный текст
-    isListening, // Булево: работает ли микрофон сейчас
-    startListening, // Функция запуска
-    stopListening, // Функция остановки
-    resetTranscript, // Функция очистки текста
+    transcript,
+    isListening,
+    startListening,
+    stopListening,
+    resetTranscript,
   }
 }
 

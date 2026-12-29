@@ -3,6 +3,8 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { fetchDailyTasks } from '../../../redux/slices/dailySlice'
 import { ImSpinner10 } from "react-icons/im";
+import { HiSparkles } from 'react-icons/hi2'
+
 import DailyTaskCard from './daily-task-card/DailyTaskCard'
 
 import { All_EXERCISES } from '../../../assets/data/exercises/exercises'; 
@@ -51,7 +53,8 @@ const DailyTasksList = () => {
           className={styles.guest_alert_banner}
           onClick={() => navigate('/auth')}
         >
-          ✨ Вы находитесь в демо-режиме. Войдите, чтобы выполнять
+          <HiSparkles className={styles.guest_alert_icon} />
+          Ты находишься в демо-режиме. Войди, чтобы выполнять
           задания и копить XP!
         </div>
       )}

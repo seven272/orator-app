@@ -60,6 +60,12 @@ h1 {
   opacity: 100%;
 }
 
+input,
+textarea,
+select {
+  color: var(--color-text-primary, #1f2329);
+}
+
 /* Фикс блокировки скролла и кликов в iOS Safari PWA (standalone) */
 @media all and (display-mode: standalone) {
   html,

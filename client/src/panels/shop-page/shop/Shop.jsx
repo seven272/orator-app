@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { message } from 'antd'
+import { FaCoins } from 'react-icons/fa6'
 
 import {
   fetchShopItems,
@@ -141,8 +142,9 @@ const Shop = () => {
           <span>На главную</span>
         </Link>
         
-        <div className={styles.balanceBadge}>
-          🪙 {userCoins} жетонов
+       <div className={styles.balanceBadge}>
+          <FaCoins className={styles.coinIcon} />
+          <span>Жетоны: {userCoins}</span>
         </div>
       </div>
       

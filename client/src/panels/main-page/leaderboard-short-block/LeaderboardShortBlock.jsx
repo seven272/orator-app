@@ -11,7 +11,7 @@ const LeaderboardShortBlock = () => {
 
   // 🚀 Читаем строго недельные данные
   const {
-    globalList = [],
+    globalList = [], 
     globalCurrentUser,
     status,
   } = useSelector((state) => state.leaderboard || {})

@@ -180,7 +180,7 @@ const All_EXERCISES = {
       id: 'lev2-1',
       alias: 'jargon-task',
       title: 'Блатной базар',
-      description: 'Ответь на провокацию испульзуя ключевые слова',
+      description: 'Ответь на провокацию, испульзуя ключевые слова',
       reward: 50,
       icon: IconEx7,
       skill: 'убедительность',

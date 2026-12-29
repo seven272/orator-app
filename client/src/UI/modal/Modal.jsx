@@ -2,9 +2,7 @@ import React, { useEffect } from 'react'
 import styles from './Modal.module.css'
 
 const Modal = ({ active, onClose, children }) => {
-  // закрываем модальное окно при нажатии на ESC
-   useEffect(() => {
-    // 💡 Проверяем: если модалка активна — выключаем скролл, если закрыта — возвращаем дефолтный
+  useEffect(() => {
     if (active) {
       document.body.style.overflow = 'hidden'
     } else {
@@ -14,16 +12,15 @@ const Modal = ({ active, onClose, children }) => {
     const closeModal = (evt) => {
       if (evt.key === 'Escape') {
         onClose()
-      } 
+      }
     }
     window.addEventListener('keydown', closeModal)
 
-    // Функция очистки (вызовется при размонтировании или при изменении пропса active)
-    return () => { 
-      document.body.style.overflow = 'unset' // ✅ Гарантированно возвращаем скролл при любом исходе
+    return () => {
+      document.body.style.overflow = 'unset'
       window.removeEventListener('keydown', closeModal)
     }
-  }, [active]) 
+  }, [active, onClose])
 
   return (
     <div
@@ -40,10 +37,18 @@ const Modal = ({ active, onClose, children }) => {
         }
         onClick={(evt) => evt.stopPropagation()}
       >
-        {children}
-        <span className={styles.close} onClick={onClose}>
-          &times;
-        </span>
+        <div className={styles.modal__header}>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label="Закрыть окно"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className={styles.modal__body}>{children}</div>
       </div>
     </div>
   )

@@ -1,37 +1,48 @@
 import { useState, useEffect } from 'react'
+import {
+  FaBookOpen,
+  FaClipboardCheck,
+  FaRobot,
+  FaBullseye,
+  FaGraduationCap,
+} from 'react-icons/fa'
 import styles from './CourseHeader.module.css'
 
 import CourseInfoModal from '../course-info-modal/CourseInfoModal'
 
-// Справочник описаний этапов обучения для модального окна
 const BLOCK_DESCRIPTIONS = [
   {
-    button: ' 📖 Теория',
-    title: '📖 Блок 1: Интерактивная теория',
+    icon: <FaBookOpen className={styles.icon_theory} />,
+    label: 'Теория',
+    title: 'Блок 1: Интерактивная теория',
     content:
       'Пошаговые слайды с ключевыми механиками, формулами общения и практическими примерами от экспертов. Никакой "воды" — только концентрированная выжимка знаний.',
   },
   {
-    button: '📝 Тест',
-    title: '📝 Блок 2: Закрепляющий тест',
+    icon: <FaClipboardCheck className={styles.icon_test} />,
+    label: 'Тест',
+    title: 'Блок 2: Закрепляющий тест',
     content:
       'Короткий квиз на проверку усвоенного материала. Помогает верифицировать знания теории перед тем, как вы перейдете к интерактивной практике.',
   },
   {
-    button: '🤖 2 ИИ-тренажера',
-    title: '🤖 Блок 3: Два ИИ-тренажера',
+    icon: <FaRobot className={styles.icon_ai} />,
+    label: '2 ИИ-тренажера',
+    title: 'Блок 3: Два ИИ-тренажера',
     content:
       'Уникальные симуляции реальных диалогов. Нейросеть имитирует поведение собеседников (клиентов, рекрутеров, инвесторов). Вы отвечаете голосом, а ИИ выдает детальный разбор по критериям.',
   },
   {
-    button: '🎯 IRL-челлендж',
-    title: '🎯 Блок 4: IRL-челлендж',
+    icon: <FaBullseye className={styles.icon_irl} />,
+    label: 'IRL-челлендж',
+    title: 'Блок 4: IRL-челлендж',
     content:
       'Задание "в поле" для закрепления материала на практике. Вы выполняете упражнение в реальной жизни и пишете текстовый отчет, который проходит жесткую ИИ-цензуру на подлинность.',
   },
   {
-    button: '🎓 Экзамен',
-    title: '🎓 Блок 5: Финальный экзамен',
+    icon: <FaGraduationCap className={styles.icon_exam} />,
+    label: 'Экзамен',
+    title: 'Блок 5: Финальный экзамен',
     content:
       'Итоговая проверка навыков. Вы записываете связный голосовой монолог на 60–120 секунд. Робот-экзаменатор строго оценивает логику, подачу и структуру спича. Проходной балл — 85.',
   },
@@ -44,9 +55,16 @@ const CourseHeader = () => {
     content: '',
   })
 
-  const handleOpenModal = ({ title, content }) => {
-    console.log(title)
-    setCurrentBlockInfo({ title, content })
+  const handleOpenModal = ({ icon, title, content }) => {
+    setCurrentBlockInfo({
+      title: (
+        <span className={styles.modal_title_wrap}>
+          {icon}
+          <span>{title}</span>
+        </span>
+      ),
+      content,
+    })
     setOpenModal(true)
   }
 
@@ -60,7 +78,7 @@ const CourseHeader = () => {
       document.body.style.overflow = 'unset'
     }
   }, [openModal])
-  
+
   return (
     <div className={styles.info_header_block}>
       <h1 className={styles.main_title}>Выберите интенсив</h1>
@@ -76,22 +94,16 @@ const CourseHeader = () => {
         </div>
 
         <div className={styles.badges_grid}>
-          {BLOCK_DESCRIPTIONS.map((block, inx) => {
-            return (
-              <div
-                key={inx}
-                className={styles.badge_item_clickable}
-                onClick={() =>
-                  handleOpenModal({
-                    title: block.title,
-                    content: block.content,
-                  })
-                }
-              >
-                {block.button}
-              </div>
-            )
-          })}
+          {BLOCK_DESCRIPTIONS.map((block, inx) => (
+            <div
+              key={inx}
+              className={styles.badge_item_clickable}
+              onClick={() => handleOpenModal(block)}
+            >
+              {block.icon}
+              <span>{block.label}</span>
+            </div>
+          ))}
         </div>
       </div>
       {openModal && (

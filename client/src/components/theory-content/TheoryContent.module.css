@@ -1,13 +1,14 @@
 .container {
-  padding: 16px;
+  padding: 4px 0 8px;
   font-family: -apple-system, system-ui, Helvetica, Arial, sans-serif;
+  color: var(--color-text-primary, #1f2329);
 }
 
 .title {
   font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: var(--vkui--color_text_primary);
+  font-weight: 700;
+  margin: 0 0 16px 0;
+  color: var(--color-text-primary, #1f2329);
 }
 
 .section {
@@ -17,51 +18,60 @@
 .label {
   display: block;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 4px;
-  color: var(--vkui--color_text_primary);
+  color: var(--color-text-primary, #1f2329);
 }
 
 .text {
+  margin: 0;
   font-size: 15px;
-  line-height: 1.4;
-  color: var(--vkui--color_text_primary);
+  line-height: 1.45;
+  color: var(--color-text-primary, #2c313a);
 }
 
 .text_secondary {
+  margin: 0;
   font-size: 15px;
-  line-height: 1.4;
-  color: var(--vkui--color_text_secondary);
+  line-height: 1.45;
+  color: var(--color-text-secondary, #4e5969);
 }
 
 .example_box {
-  padding: 12px;
-  background-color: var(--vkui--color_background_secondary);
+  padding: 12px 14px;
+  background-color: var(--color-bg-layout, #f4f7fb);
+  border: 1px solid rgba(178, 215, 255, 0.5);
   border-radius: 12px;
   margin-top: 20px;
   margin-bottom: 24px;
 }
 
 .example_text {
+  margin: 0;
   font-size: 15px;
   font-style: italic;
+  line-height: 1.45;
   white-space: pre-line;
-  color: var(--vkui--color_text_primary);
+  color: var(--color-text-primary, #1f2329);
 }
 
 .close_button {
   width: 100%;
   padding: 12px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: 10px;
   border: none;
-  background-color: var(--vkui--color_background_secondary_alpha); /* или ваш основной цвет */
-  color: var(--vkui--color_text_accent);
+  background-color: var(--color-blue-vk, #2688eb);
+  color: #ffffff;
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
 
+.close_button:hover {
+  opacity: 0.92;
+}
+
 .close_button:active {
-  opacity: 0.7;
+  opacity: 0.8;
 }

@@ -558,7 +558,7 @@ const getLiveDuelStats = async (req, res) => {
       return res.status(200).json({
         success: true,
         data: {
-          averageRating: 5.0,
+          averageRating: null,
           totalRooms: 0,
           feedbackRate: 0,
           distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -599,12 +599,12 @@ const getLiveDuelStats = async (req, res) => {
       })
     }
 
-    return res.status(200).json({
+   return res.status(200).json({
       success: true,
       data: {
         averageRating: data.averageRating
           ? Number(data.averageRating.toFixed(2))
-          : 5.0,
+          : null,
         totalRooms: data.totalRooms,
         feedbackRate,
         distribution,

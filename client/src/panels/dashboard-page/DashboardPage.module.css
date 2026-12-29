@@ -13,7 +13,6 @@
   font-size: 14px;
 }
 
-/* Нативный чистый CSS-спиннер */
 .spinner {
   width: 40px;
   height: 40px;
@@ -26,37 +25,108 @@
 .page_error_wrapper {
   width: 100%;
   max-width: 600px;
-  padding: 20px;
+  margin: 0 auto;
+  padding: 24px 16px;
   box-sizing: border-box;
 }
 
 .error_card {
   width: 100%;
-  background-color: #fff1f0;
-  border: 1px solid #ffccc7;
-  border-radius: 16px;
-  padding: 20px;
+  background-color: var(--color-white, #ffffff);
+  border: 1px solid rgba(255, 77, 79, 0.25);
+  border-radius: 20px;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
 }
 
+.error_icon_badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: rgba(255, 77, 79, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
 .error_icon {
-  font-size: 32px;
-  display: block;
-  margin-bottom: 8px;
+  font-size: 24px;
+  color: #ff4d4f;
 }
 
-.error_card h3 {
-  margin: 0 0 6px 0;
-  color: #a8071a;
+.error_title {
+  margin: 0 0 8px 0;
+  color: var(--color-text-primary, #1f2329);
   font-family: 'Onest', sans-serif;
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 700;
 }
 
-.error_card p {
-  margin: 0;
+.error_details {
+  margin: 0 0 6px 0;
   color: #cf1322;
   font-size: 13px;
+  font-weight: 500;
+}
+
+.error_hint {
+  margin: 0 0 20px 0;
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 380px;
+}
+
+.error_actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.retry_btn,
+.home_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-family: 'Onest', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.retry_btn {
+  background-color: var(--color-primary, #007aff);
+  color: #ffffff;
+  border: none;
+}
+
+.home_btn {
+  background-color: var(--color-bg-layout, #f4f7fb);
+  color: var(--color-text-primary, #1f2329);
+  border: 1px solid rgba(178, 215, 255, 0.6);
+}
+
+.retry_btn:hover,
+.home_btn:hover {
+  opacity: 0.9;
+}
+
+.retry_btn:active,
+.home_btn:active {
+  transform: scale(0.98);
 }
 
 @keyframes spin {
