@@ -19,7 +19,7 @@ const STATUS = {
   FINISHED: 'finished',
 }
 
-const TOTAL_TIME = 10
+const TOTAL_TIME = 30
 
 const SCORING_LABELS = {
   30: 'Отлично 🎉',
