@@ -94,6 +94,7 @@ const shareExerciseResultToStory = async (exercise) => {
 }
 
 //AI тренажеры
+//AI тренажеры
 const shareAiExerciseResultToStory = async (exAlias, verdict) => {
   const currentExercise = All_EXERCISES.level3.find(
     (ex) => ex?.alias === exAlias,
@@ -113,9 +114,9 @@ const shareAiExerciseResultToStory = async (exAlias, verdict) => {
     const imgBase64 = await convertBase64FromUrl(ImgBlob)
 
     // Зашиваем точный балл ИИ в параметры перехода приложения
-    const urlApp = `https://vk.ru/app54762318`
+    const urlApp = `https://vk.ru`
 
-    // Формируем тексты для трех уровней стикеров
+    // Формируем тексты для стикеров
     const textTop = `🏆 Успех в ИИ-тренажере «${title}»!`
 
     const textBottom = `👨‍🎓 Судьи оценили мою речь на ${verdict.totalScore} из 100 баллов! Попробуй побить?`
@@ -143,12 +144,13 @@ const shareAiExerciseResultToStory = async (exAlias, verdict) => {
             },
             transform: {
               gravity: 'center_top',
-              translation_y: 0.12, // Слегка опустили от самого края
+              translation_y: 0.19, // Опустили ниже системной шапки VK Stories
+              scale: 0.88,
             },
           },
         },
 
-        // НИЖНИЙ СТИКЕР: Итоговый балл и вызов друзьям
+        // 2. НИЖНИЙ СТИКЕР: Итоговый балл и вызов друзьям
         {
           sticker_type: 'native',
           sticker: {

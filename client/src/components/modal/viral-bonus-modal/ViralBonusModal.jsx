@@ -218,7 +218,7 @@ const ViralBonusModal = () => {
                 const isFavorites = task.type === 'favorites'
 
                 return (
-                  <div
+                  <div 
                     key={task.type}
                     className={`${styles.task_item_row} ${isClaimed ? styles.task_item_claimed : ''}`}
                   >

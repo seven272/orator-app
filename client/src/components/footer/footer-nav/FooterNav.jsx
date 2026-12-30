@@ -21,7 +21,7 @@ const FooterNav = () => {
         onClick={() => navigate('/exercises-all')}
       >
         <FaDumbbell size={22} className={styles.btn_icon} />
-        <span className={styles.btn_title}>Упражнения</span>
+        <span className={styles.btn_title}>Тренажеры</span>
       </li>
 
       <li
@@ -50,7 +50,7 @@ const FooterNav = () => {
         onClick={() => navigate('/challenges')}
       >
         <FaPeopleGroup size={22} className={styles.btn_icon} />
-        <span className={styles.btn_title}>Челленджи</span>
+        <span className={styles.btn_title}>Испытания</span>
       </li>
 
       <li

@@ -42,6 +42,7 @@
 
 .screen_idle {
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -52,10 +53,14 @@
 
 .text_start {
   font: var(--font-l);
-  font-size: 32px;
+  font-size: clamp(20px, 6vw, 24px);
   font-weight: 800;
-  letter-spacing: 1px;
+  line-height: 1.2;
+  letter-spacing: 0.5px;
   color: var(--color-primary);
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: break-word;
 }
 
 .warning {

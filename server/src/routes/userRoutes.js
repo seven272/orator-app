@@ -47,7 +47,6 @@ router.post('/vk-register', verifyVkSignature, vkRegister)
 router.post(
   '/link-email',
   checkAuth, 
-  verifyVkSignature,
   linkEmailToVkAccount,
 )
 router.post('/link-vk', checkAuth, linkVkToEmailAccount)

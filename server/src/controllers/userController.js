@@ -210,7 +210,6 @@ const getMe = async (req, res) => {
   }
 }
 
-
 // Загрузка и мгновенное сохранение аватара пользователя
 const uploadAvatar = async (req, res) => {
   try {
@@ -254,7 +253,6 @@ const uploadAvatar = async (req, res) => {
     })
   }
 }
-
 
 // Обновление профиля пользователя
 const updateProfile = async (req, res) => {
@@ -380,7 +378,6 @@ const updateProfile = async (req, res) => {
     })
   }
 }
-
 
 // авторизация через сайт и кнопку Вкотакте
 const vkWebsiteAuth = async (req, res) => {
@@ -658,7 +655,7 @@ const linkEmailToVkAccount = async (req, res) => {
         success: false,
         message: 'Пользователь не идентифицирован в системе',
       })
-    }
+    } 
 
     if (!email || !password) {
       return res.status(400).json({

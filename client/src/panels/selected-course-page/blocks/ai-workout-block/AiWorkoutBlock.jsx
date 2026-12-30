@@ -43,7 +43,7 @@ import styles from './AiWorkoutBlock.module.css'
 
 const SCENARIOS_MAP = {
   investor_pitch: INVESTOR_PITCH_SCENARIOS,
-  objection_handler: OBJECTION_HANDLER_SCENARIOS,
+  objection_handler: OBJECTION_HANDLER_SCENARIOS, 
   elevator_speech: ELEVATOR_SPEECH_SCENARIOS,
   networking_expert: NETWORKING_SCENARIOS,
   vip_client_close: VIP_CLIENT_SCENARIOS,

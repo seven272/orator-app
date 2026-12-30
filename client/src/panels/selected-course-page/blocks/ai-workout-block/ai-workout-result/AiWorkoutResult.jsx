@@ -2,6 +2,23 @@ import React from 'react'
 import styles from './AiWorkoutResult.module.css'
 
 const AiWorkoutResult = ({ evaluationResult, config, onBack }) => {
+  // Заглушка, если оценка не сформирована или ответы отсутствуют
+  if (!evaluationResult || evaluationResult.totalScore === undefined) {
+    return (
+      <div className={styles.result_card}>
+        <h3 className={styles.result_title}>⚠️ Оценка невозможна</h3>
+        <p className={styles.feedback_box}>
+          Не удалось получить ответы в ходе диалога, поэтому ментор не
+          может выставить оценку. Попробуйте пройти тренажёр ещё раз и
+          произнесите ответ вслух.
+        </p>
+        <button className={styles.back_button} onClick={onBack}>
+          Вернуться к тренажерам
+        </button>
+      </div>
+    )
+  }
+
   // Вытаскиваем флаг из ответа бэкенда
   const isScoreCounted = evaluationResult.isScoreCounted
 

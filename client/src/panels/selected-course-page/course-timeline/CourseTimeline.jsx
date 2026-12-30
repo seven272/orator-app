@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useParams, useNavigate } from 'react-router-dom'
 import { IoCompassOutline } from 'react-icons/io5'
-import { MdOutlineLock } from 'react-icons/md' // Добавим замок для закрытого экрана
+import { MdOutlineLock } from 'react-icons/md'
 
 import {
   fetchCourseProgress,
@@ -21,7 +21,7 @@ const CourseTimeline = () => {
   const dispatch = useDispatch()
 
   const {
-    status, // 'not_purchased' | 'purchased_not_started' | 'active'
+    status,
     currentBlockIndex,
     progressData,
     courseStatus,
@@ -29,6 +29,19 @@ const CourseTimeline = () => {
   } = useSelector((state) => state.course)
 
   const courseContent = COURSES_STATIC_CONTENT[courseCode]
+
+  // Защита от NaN и undefined, если бэкенд не вернул currentBlockIndex
+  const safeBlockIndex =
+    typeof currentBlockIndex === 'number' &&
+    !Number.isNaN(currentBlockIndex) &&
+    currentBlockIndex >= 0 &&
+    currentBlockIndex <= 3
+      ? currentBlockIndex
+      : typeof progressData?.currentBlockIndex === 'number' &&
+          progressData.currentBlockIndex >= 0 &&
+          progressData.currentBlockIndex <= 3
+        ? progressData.currentBlockIndex
+        : 1
 
   const STEP_TITLES = [
     courseContent?.theory?.title || 'Теория и база',
@@ -81,7 +94,7 @@ const CourseTimeline = () => {
     )
   }
 
-  // 🔥 СЦЕНАРИЙ 0: Жесткий блок, если курс на бэке имеет статус "not_purchased"
+  // СЦЕНАРИЙ 0: Жесткий блок, если курс на бэке имеет статус "not_purchased"
   if (status === 'not_purchased') {
     return (
       <div className={styles.empty_course_wrapper}>
@@ -135,10 +148,10 @@ const CourseTimeline = () => {
           </button>
           <div className={styles.header_info}>
             <span className={styles.step_counter}>
-              Шаг {currentBlockIndex + 1} из 4
+              Шаг {safeBlockIndex + 1} из 4
             </span>
             <h2 className={styles.current_step_title}>
-              {STEP_TITLES[currentBlockIndex] || 'Обучение'}
+              {STEP_TITLES[safeBlockIndex] || 'Обучение'}
             </h2>
           </div>
           <div className={styles.right_spacer} />
@@ -148,9 +161,9 @@ const CourseTimeline = () => {
             <div
               key={index}
               className={`${styles.step_indicator} ${
-                index === currentBlockIndex
+                index === safeBlockIndex
                   ? styles.step_current
-                  : index < currentBlockIndex
+                  : index < safeBlockIndex
                     ? styles.step_completed
                     : ''
               }`}
@@ -162,19 +175,19 @@ const CourseTimeline = () => {
       {error && <div className={styles.error_alert}>{error}</div>}
 
       <main className={styles.block_content_area}>
-        {currentBlockIndex === 0 && (
+        {safeBlockIndex === 0 && (
           <TheoryBlock courseCode={courseCode} />
         )}
-        {currentBlockIndex === 1 && (
+        {safeBlockIndex === 1 && (
           <AiWorkoutBlock
             courseCode={courseCode}
             data={progressData?.blocksProgress?.aiWorkout}
           />
         )}
-        {currentBlockIndex === 2 && (
+        {safeBlockIndex === 2 && (
           <IrlChallengeBlock courseCode={courseCode} />
         )}
-        {currentBlockIndex === 3 && (
+        {safeBlockIndex === 3 && (
           <ExamBlock
             courseCode={courseCode}
             data={progressData?.blocksProgress?.exam}

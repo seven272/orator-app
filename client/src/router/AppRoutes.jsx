@@ -1,5 +1,5 @@
 import { createHashRouter } from 'react-router-dom'
-import { Navigate } from 'react-router-dom' 
+import { Navigate } from 'react-router-dom'
 // 📌 Импортируем архитектурные макеты из папки layouts
 import AppLayout from '../layouts/AppLayout'
 import MainBaseLayout from '../layouts/main-base-layout/MainBaseLayout'
@@ -35,7 +35,6 @@ import KnowledgeDetailPage from '../panels/knowledge-detail-page/KnowledgeDetail
 import EventsPage from '../panels/events-page/EventsPage'
 import EventDetailPage from '../panels/event-detail-page/EventDetailPage'
 
-
 const router = createHashRouter([
   {
     path: '/',
@@ -53,7 +52,6 @@ const router = createHashRouter([
             path: '',
             element: <ExercisesLayout />,
             children: [
-              
               { path: 'exercise/:alias', element: <ExercisePage /> },
               {
                 path: 'exercise/preview/:alias',
@@ -105,15 +103,29 @@ const router = createHashRouter([
               },
             ],
           },
-           { 
-            path: 'hub',
-            element: <EducationHubLayout />,
+          {
+            element: <ProtectedRoute onlyAdmin={true} />,
             children: [
-              { index: true, element: <Navigate to="knowledge" replace /> },
-              { path: 'knowledge', element: <KnowledgePage /> },
-              { path: 'knowledge/:slug', element: <KnowledgeDetailPage /> },
-              { path: 'events', element: <EventsPage /> },
-              { path: 'events/:id', element: <EventDetailPage /> },
+              {
+                path: 'hub',
+                element: <EducationHubLayout />,
+                children: [
+                  {
+                    index: true,
+                    element: <Navigate to="knowledge" replace />,
+                  },
+                  { path: 'knowledge', element: <KnowledgePage /> },
+                  {
+                    path: 'knowledge/:slug',
+                    element: <KnowledgeDetailPage />,
+                  },
+                  { path: 'events', element: <EventsPage /> },
+                  {
+                    path: 'events/:id',
+                    element: <EventDetailPage />,
+                  },
+                ],
+              },
             ],
           },
           // СТРАНИЦА ОШИБКИ 403: Явный роут

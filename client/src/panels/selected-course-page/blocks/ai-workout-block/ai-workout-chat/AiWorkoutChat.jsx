@@ -17,15 +17,21 @@ const AiWorkoutChat = ({
   const timerRef = useRef(null)
   const messagesEndRef = useRef(null)
 
-  // 2. Функция для прокрутки вниз
+  // Проверяем, есть ли хотя бы один непустой ответ пользователя
+  const hasUserResponses = messages.some(
+    (msg) =>
+      msg.role === 'user' && msg.text && msg.text.trim().length > 0,
+  )
+
+  // Функция для прокрутки вниз
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // 3. Эффект для автоматического скролла при любых изменениях в чате
+  // Эффект для автоматического скролла при любых изменениях в чате
   useEffect(() => {
     scrollToBottom()
-  }, [messages, aiStatus, isLoading]) // Срабатывает на новые сообщения, смену статусов и лоадер
+  }, [messages, aiStatus, isLoading])
 
   useEffect(() => {
     if (aiStatus === 'recording') {
@@ -59,10 +65,10 @@ const AiWorkoutChat = ({
       <div className={styles.session_card}>
         <div className={styles.session_header}>
           <span className={styles.session_label}>
-            {config.ui.sessionLabel} {/* ДИНАМИЧЕСКИЙ ТЕКСТ ШАПКИ */}
+            {config.ui.sessionLabel}
           </span>
           <button className={styles.exit_button} onClick={onExit}>
-            Выйти из тренажера 
+            Выйти из тренажера
           </button>
         </div>
         <p className={styles.context_subtitle}>{preview}</p>
@@ -81,7 +87,6 @@ const AiWorkoutChat = ({
                 {msg.role === 'user'
                   ? 'Вы: '
                   : `${config.ui.aiRoleName}: `}{' '}
-                {/* ДИНАМИЧЕСКАЯ РОЛЬ */}
               </strong>
               {msg.text}
             </div>
@@ -91,18 +96,42 @@ const AiWorkoutChat = ({
 
         {aiStatus === 'ready_to_finish' ? (
           <div className={styles.finish_zone}>
-            <p className={styles.finish_text}>
-              {config.ui.finishText} {/* ДИНАМИЧЕСКИЙ ТЕКСТ ФИНАЛА */}
-            </p>
-            <button
-              className={styles.finish_button}
-              disabled={isLoading}
-              onClick={onFinishTrainer}
-            >
-              {isLoading
-                ? config.ui.finishButtonLoadingText
-                : config.ui.finishButtonText}
-            </button>
+            {hasUserResponses ? (
+              <>
+                <p className={styles.finish_text}>
+                  {config.ui.finishText}
+                </p>
+                <button
+                  className={styles.finish_button}
+                  disabled={isLoading}
+                  onClick={onFinishTrainer}
+                >
+                  {isLoading
+                    ? config.ui.finishButtonLoadingText
+                    : config.ui.finishButtonText}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className={styles.finish_text}>
+                  Оценить результат невозможно: в ходе диалога не было
+                  записано ни одного ответа. Проверьте микрофон и
+                  попробуйте пройти тренажёр заново.
+                </p>
+                <button
+                  className={styles.finish_button}
+                  disabled={true}
+                >
+                  {config.ui.finishButtonText}
+                </button>
+                <button
+                  className={styles.exit_button}
+                  onClick={onExit}
+                >
+                  Вернуться к тренажерам
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className={styles.audio_zone}>
@@ -129,7 +158,7 @@ const AiWorkoutChat = ({
                   onClick={onStartRecording}
                 >
                   {aiStatus === 'ai_thinking' || isLoading
-                    ? config.ui.thinkingText // ДИНАМИЧЕСКИЙ ТЕКСТ ОЖИДАНИЯ
+                    ? config.ui.thinkingText
                     : '🎤 Включить микрофон и сказать ответ'}
                 </button>
               )}
