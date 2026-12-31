@@ -14,6 +14,22 @@ import styles from './LiveRoomAudioRecorder.module.css'
 
 const TIME_SPEECH = 60
 
+const getMicErrorMessage = (err) => {
+  switch (err?.name) {
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'Микрофон не найден. Подключите устройство записи и попробуйте снова.'
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+      return 'Доступ к микрофону запрещен. Разрешите его использование в настройках браузера или приложения.'
+    case 'NotReadableError':
+    case 'TrackStartError':
+      return 'Микрофон занят другим приложением или недоступен.'
+    default:
+      return 'Не удалось подключиться к микрофону. Проверьте устройство и попробуйте снова.'
+  }
+}
+
 const LiveRoomAudioRecorder = ({ roomId, onUploadSuccess }) => {
   const dispatch = useDispatch()
   const { loading } = useSelector((state) => state.liveDuel)
@@ -28,6 +44,7 @@ const LiveRoomAudioRecorder = ({ roomId, onUploadSuccess }) => {
 
   const [isPlaying, setIsPlaying] = useState(false)
   const [timeLeft, setTimeLeft] = useState(TIME_SPEECH)
+  const [micError, setMicError] = useState(null)
   const audioRef = useRef(null)
   const timerRef = useRef(null)
 
@@ -49,6 +66,15 @@ const LiveRoomAudioRecorder = ({ roomId, onUploadSuccess }) => {
     }
     return () => clearInterval(timerRef.current)
   }, [isRecording, stopRecording])
+
+  const handleStartRecording = async () => {
+    setMicError(null)
+    try {
+      await startRecording()
+    } catch (err) {
+      setMicError(getMicErrorMessage(err))
+    }
+  }
 
   const togglePlayback = () => {
     if (!audioRef.current) return
@@ -97,31 +123,39 @@ const LiveRoomAudioRecorder = ({ roomId, onUploadSuccess }) => {
         <div className={styles.recording_pulse_box}>
           {/* Крупный, считываемый с первого взгляда таймер */}
           <div className={styles.timer_digits}>
-            {Math.floor(timeLeft / 60)}:{(timeLeft % 60) < 10 ? '0' : ''}{timeLeft % 60}
+            {Math.floor(timeLeft / 60)}:{timeLeft % 60 < 10 ? '0' : ''}
+            {timeLeft % 60}
           </div>
-          
+
           {/* Суб-блок со статусом и пульсирующей точкой */}
           <div className={styles.status_row}>
             <div className={styles.pulse_dot}></div>
-            <span className={styles.recording_text}>Идет запись вашего ответа</span>
+            <span className={styles.recording_text}>
+              Идет запись вашего ответа
+            </span>
           </div>
-          
+
           {/* Контрастная кнопка остановки */}
           <button className={styles.btn_stop} onClick={stopRecording}>
-            <FiSquare size={16} /> 
+            <FiSquare size={16} />
             <span>Завершить запись</span>
           </button>
         </div>
       )}
 
       {!isRecording && !audioUrl && (
-        <button
-          className={styles.btn_start}
-          onClick={startRecording}
-          disabled={loading}
-        >
-          <FiMic /> <span>Начать запись</span>
-        </button>
+        <div className={styles.idle_box}>
+          {micError && (
+            <div className={styles.error_banner}>⚠️ {micError}</div>
+          )}
+          <button
+            className={styles.btn_start}
+            onClick={handleStartRecording}
+            disabled={loading}
+          >
+            <FiMic /> <span>Начать запись</span>
+          </button>
+        </div>
       )}
 
       {!isRecording && audioUrl && (

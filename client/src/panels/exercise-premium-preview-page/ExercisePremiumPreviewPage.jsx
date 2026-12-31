@@ -7,6 +7,7 @@ import {
   IoInformationCircleOutline,
 } from 'react-icons/io5'
 import { RiRobotLine } from 'react-icons/ri'
+import { message } from 'antd'
 
 import styles from './ExercisePremiumPreviewPage.module.css'
 import { All_EXERCISES } from '../../assets/data/exercises/exercises'
@@ -33,7 +34,19 @@ const ExercisePremiumPreviewPage = () => {
   const { isPremium: userIsPremium } = useSelector(
     (state) => state.profile.user,
   )
-  console.log(userIsPremium)
+
+  const handleRegisteVk = async () => {
+    // Контекст ВК Ленивая регистрация в 1 клик
+    try {
+      const launchParams = window.location.search
+      await dispatch(fetchVkRegister({ launchParams })).unwrap()
+      message.success(
+        'Аккаунт успешно создан! Доступно 15 единиц энергии.',
+      )
+    } catch (error) {
+      message.error(error || 'Не удалось создать аккаунт')
+    }
+  }
 
   // Поиск тренажёра по alias во всех уровнях объекта All_EXERCISES
   const exercise = Object.values(All_EXERCISES)
@@ -61,12 +74,11 @@ const ExercisePremiumPreviewPage = () => {
         <button
           type="button"
           className={styles.custom_btn_buy}
-          onClick={() => dispatch(fetchVkRegister())}
+          onClick={handleRegisteVk}
         >
           Создать профиль и оформить премиум
         </button>
       )
-    
     } else if (!isVkEnvironment && !isAuth) {
       return (
         <button

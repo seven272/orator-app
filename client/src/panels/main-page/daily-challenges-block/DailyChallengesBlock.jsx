@@ -1,32 +1,63 @@
 import React from 'react'
-import { useSelector } from 'react-redux'
+import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { FaFire } from 'react-icons/fa'
+import { FaFire, FaLock } from 'react-icons/fa'
 import { All_EXERCISES } from '../../../assets/data/exercises/exercises'
+import { fetchDailyTasks } from '../../../redux/slices/dailySlice'
 
 import styles from './DailyChallengesBlock.module.css'
 
 const DailyChallengesBlock = () => {
   const navigate = useNavigate()
- 
+  const dispatch = useDispatch()
 
+  const authUser = useSelector((state) => state.auth?.user)
   const { tasks = [], isDemo, status } = useSelector(
     (state) => state.daily || {},
   )
 
+  const isGuest = !authUser || isDemo
   const safeTasks = Array.isArray(tasks) ? tasks : []
   const task = safeTasks[0]
 
-  const handleGo = (evt) => {
-    evt.stopPropagation()
-   navigate('/exercises-all')
+  // 1. Единый аккуратный блок для гостей (и с сайта, и из ВК) — без фейковых карточек и ошибок
+  if (isGuest) {
+    return (
+      <section className={styles.challenges_section}>
+        <h2 className={styles.section_title}>
+          <FaFire className={styles.title_icon} /> ЗАДАНИЯ ДНЯ
+        </h2>
+
+        <div
+          className={`${styles.card} ${styles.guest_card}`}
+          onClick={() => navigate('/exercises-daily')}
+        >
+          <div className={styles.content_wrap}>
+            <div className={styles.icon_wrapper}>
+              <FaLock className={styles.guest_lock_icon} />
+            </div>
+
+            <div className={styles.content}>
+              <span className={styles.task_title}>
+                3 ежедневных задания с наградами
+              </span>
+              <span className={styles.description}>
+                Войдите в аккаунт, чтобы открывать квесты дня,
+                зарабатывать XP и забирать недельный суперприз
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.banner_footer}>
+            <span>Посмотреть задания и войти</span>
+            <span className={styles.chevron_icon}>›</span>
+          </div>
+        </div>
+      </section>
+    )
   }
 
-  const handleCardClick = () => {
-    navigate('/exercises-daily')
-  }
-
-  // Во время первичной загрузки не показываем подставную карточку
+  // 2. Состояние загрузки для авторизованного пользователя
   if (status === 'loading' && safeTasks.length === 0) {
     return (
       <section className={styles.challenges_section}>
@@ -42,7 +73,7 @@ const DailyChallengesBlock = () => {
     )
   }
 
-  // При ошибке загрузки показываем уведомление и кнопку повторного запроса
+  // 3. Состояние ошибки для авторизованного пользователя с кнопкой повтора
   if (status === 'failed' && safeTasks.length === 0) {
     return (
       <section className={styles.challenges_section}>
@@ -56,16 +87,18 @@ const DailyChallengesBlock = () => {
           <button
             type="button"
             className={styles.retry_btn}
-            onClick={handleGo}
+            onClick={(e) => {
+              e.stopPropagation()
+              dispatch(fetchDailyTasks())
+            }}
           >
-            Все тренажеры
+            Повторить
           </button>
         </div>
       </section>
     )
   }
 
-  // Если сервер вернул пустой список без ошибки — скрываем блок
   if (!task) return null
 
   const {
@@ -89,8 +122,8 @@ const DailyChallengesBlock = () => {
       </h2>
 
       <div
-        className={`${styles.card} ${isDemo ? styles.guest_card : ''}`}
-        onClick={handleCardClick}
+        className={styles.card}
+        onClick={() => navigate('/exercises-daily')}
       >
         <div className={styles.content_wrap}>
           <div className={styles.icon_wrapper}>
@@ -105,25 +138,19 @@ const DailyChallengesBlock = () => {
 
           <div className={styles.content}>
             <span className={styles.task_title}>{title}</span>
-            <span className={styles.description}>
-              {isDemo
-                ? 'Войди в аккаунт, чтобы активировать квест и забрать XP'
-                : description}
-            </span>
+            <span className={styles.description}>{description}</span>
           </div>
 
           <div className={styles.side_info}>
             <span className={styles.reward}>+{reward} XP</span>
             <span className={styles.progress_label}>
-              {isDemo ? '🔒' : `${currentValue}/${goal}`}
+              {`${currentValue}/${goal}`}
             </span>
           </div>
         </div>
         <div className={styles.banner_footer}>
           <span>
-            {isDemo
-              ? `Доступно ${safeTasks.length} новых задания ежедневно`
-              : `Нажми, чтобы посмотреть все ${safeTasks.length} задания`}
+            Нажми, чтобы посмотреть все {safeTasks.length} задания
           </span>
           <span className={styles.chevron_icon}>›</span>
         </div>

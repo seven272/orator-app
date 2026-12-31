@@ -49,7 +49,7 @@ const EnergyGuestAlert = () => {
           'Аккаунт успешно создан! Доступно 15 единиц энергии.',
         )
           
-        
+         
        
       } catch (error) {
         message.error(error || 'Не удалось создать аккаунт')

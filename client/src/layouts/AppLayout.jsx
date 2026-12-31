@@ -11,17 +11,17 @@ import LevelUpModal from '../components/modal/level-up-modal/LevelUpModal'
 //хуки
 import { useAppInitialization } from '../hooks/useAppInitialization'
 import { useLevelUpTrigger } from '../hooks/useLevelUpTrigger'
+import { useScrollToTop } from '../hooks/useScrollToTop'
 
 import styles from './AppLayout.module.css'
 
 const AppLayout = () => {
   useAppInitialization()
   useLevelUpTrigger()
+  useScrollToTop()
 
   // Реактиное состояние загрузки и режима гостя
   const { isLoading } = useSelector((state) => state.auth)
-
- 
 
   // 📌 Безопасный Splash Screen на чистом CSS
   if (isLoading) {
